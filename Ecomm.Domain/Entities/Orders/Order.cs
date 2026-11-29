@@ -16,6 +16,8 @@ public class Order
     public OrderStatus Status { get; private set; }
     public decimal Total { get; private set; }
     public string Address { get; private set; } = null!;
+    public CancelledBy? CancelledBy { get; private set; }
+    public string? CancelReason { get; private set; }
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -33,7 +35,7 @@ public class Order
         Status = OrderStatus.Placed;
         Total = 0;
         Address = address;
-        
+
         var now = DateTime.UtcNow;
         CreatedAt = now;
         UpdatedAt = now;
@@ -76,6 +78,70 @@ public class Order
         }
 
         RecalculateTotal();
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void UpdateAddress(string address)
+    {
+        if (Status != OrderStatus.Placed)
+            throw new DomainException("Order address can only be updated while in Placed status.");
+
+        if (string.IsNullOrWhiteSpace(address))
+            throw new DomainException("Order address cannot be empty.");
+
+        Address = address;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void StartProgress()
+    {
+        EnsureTransitionAllowed(OrderStatus.InProgress);
+
+        Status = OrderStatus.InProgress;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void MarkDelivered()
+    {
+        EnsureTransitionAllowed(OrderStatus.Delivered);
+
+        Status = OrderStatus.Delivered;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Cancels the order and restores stock.
+    /// Items and their Variants must be loaded before calling this.
+    /// </summary>
+    public void Cancel(CancelledBy cancelledBy, string? reason = null)
+    {
+        EnsureTransitionAllowed(OrderStatus.Cancelled);
+
+        if (cancelledBy != Enums.CancelledBy.User && string.IsNullOrWhiteSpace(reason))
+            throw new DomainException("A cancel reason is required for admin or system cancellations.");
+
+        foreach (var item in _items)
+        {
+            item.Variant.IncreaseStock(item.Quantity);
+        }
+
+        Status = OrderStatus.Cancelled;
+        CancelledBy = cancelledBy;
+        CancelReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    private void EnsureTransitionAllowed(OrderStatus newStatus)
+    {
+        var isValid = Status switch
+        {
+            OrderStatus.Placed => newStatus is OrderStatus.InProgress or OrderStatus.Cancelled,
+            OrderStatus.InProgress => newStatus is OrderStatus.Cancelled or OrderStatus.Delivered,
+            _ => false
+        };
+
+        if (!isValid)
+            throw new InvalidStatusTransitionException("Order", Status.ToString(), newStatus.ToString());
     }
 
     private static string BuildVariantLabel(ProductVariant variant)
@@ -90,45 +156,6 @@ public class Order
             .ToList();
 
         return labels.Count > 0 ? string.Join(", ", labels) : string.Empty;
-    }
-
-    public void UpdateAddress(string address)
-    {
-        if (Status != OrderStatus.Placed)
-            throw new DomainException("Order address can only be updated while in Placed status.");
-
-        if (string.IsNullOrWhiteSpace(address))
-            throw new DomainException("Order address cannot be empty.");
-
-        Address = address;
-    }
-
-    /// <summary>
-    /// Changes the order status according to permitted state transitions.
-    /// Items and their associated Variants must be loaded when transitioning to Rejected or Cancelled to restore stock.
-    /// </summary>
-    public void ChangeStatus(OrderStatus newStatus)
-    {
-        var isValid = Status switch
-        {
-            OrderStatus.Placed => newStatus is OrderStatus.Approved or OrderStatus.Rejected or OrderStatus.Cancelled,
-            OrderStatus.Approved => newStatus is OrderStatus.InProgress or OrderStatus.Cancelled,
-            OrderStatus.InProgress => newStatus is OrderStatus.Delivered,
-            _ => false
-        };
-
-        if (!isValid)
-            throw new InvalidStatusTransitionException("Order", Status.ToString(), newStatus.ToString());
-
-        if (newStatus is OrderStatus.Rejected or OrderStatus.Cancelled)
-        {
-            foreach (var item in _items)
-            {
-                item.Variant.IncreaseStock(item.Quantity);
-            }
-        }
-
-        Status = newStatus;
     }
 
     private void RecalculateTotal()

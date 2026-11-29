@@ -47,6 +47,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             DomainException => (StatusCodes.Status400BadRequest, "Domain Validation Error"),
 
             // 409 Conflict: Concurrency / unique constraint violation
+            DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Concurrency Conflict"),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } => (StatusCodes.Status409Conflict, "Conflict"),
 
             // 500 Internal Server Error: Unhandled exceptions
@@ -64,6 +65,8 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
 
         var detail = exception switch
         {
+            DbUpdateConcurrencyException
+                => "The data was changed by another request. Please reload and try again.",
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } }
                 => "The request conflicted with another request. Please try again.",
             _ when statusCode == StatusCodes.Status500InternalServerError

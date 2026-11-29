@@ -51,5 +51,10 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
         builder.Navigation(v => v.OptionValues)
             .HasField("_optionValues")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+        
+        builder.Property<uint>("xmin")
+            .HasColumnType("xid")
+            .ValueGeneratedOnAddOrUpdate()
+            .IsConcurrencyToken();
     }
 }
