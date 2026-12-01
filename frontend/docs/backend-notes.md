@@ -7,7 +7,7 @@ Source of truth verified against:
 - `Ecomm.API/Properties/launchSettings.json`
 - `Ecomm.API/Extensions/ClaimsPrincipalExtensions.cs`
 - `Ecomm.Application/Common/PagedResult.cs`
-- `Ecomm.Application/DTOs/*`
+- `Ecomm.Application/Dtos/*`
 - `Ecomm.Application/UseCases/Implementation/*`
 - `Ecomm.Domain/Entities/*`
 - `Ecomm.Infrastructure/Services/Implementation/TokenService.cs`
@@ -17,9 +17,9 @@ Source of truth verified against:
 
 ## Discrepancies Found vs. Specification Section 3
 
-1. **Default sort order on `GET /api/products` (`ProductQueryParamsDTO` / `ProductRepo.GetAllAsync`)**
+1. **Default sort order on `GET /api/products` (`ProductQueryParamsDto` / `ProductRepo.GetAllAsync`)**
    - Spec note: "`orderBy` (`price`, otherwise newest-first by created date), `orderDesc` (bool)".
-   - Actual backend behavior: `ProductQueryParamsDTO.OrderDesc` defaults to `false`. In `ProductRepo.GetAllAsync`, when `orderBy` is not `"price"`, `OrderDesc == true` sorts by `CreatedAt DESC, Id ASC` and `OrderDesc == false` sorts by `CreatedAt ASC, Id ASC` (oldest first).
+   - Actual backend behavior: `ProductQueryParamsDto.OrderDesc` defaults to `false`. In `ProductRepo.GetAllAsync`, when `orderBy` is not `"price"`, `OrderDesc == true` sorts by `CreatedAt DESC, Id ASC` and `OrderDesc == false` sorts by `CreatedAt ASC, Id ASC` (oldest first).
    - Frontend adaptation: For the default "Newest" sort option, explicitly pass `orderDesc=true` (and omit `orderBy`) in `GET /api/products` requests.
 
 2. **Additional field validation limits in domain and persistence configurations**
@@ -27,13 +27,13 @@ Source of truth verified against:
    - Product image URLs (`ProductImageConfiguration.cs`): max length 2048 characters; empty/whitespace rejected by `ProductImage`.
    - Category names (`CategoryConfiguration.cs`): unique index on `Categories.Name`. Duplicate category create/rename throws Postgres `UniqueViolation` (`23505`), mapped by `GlobalExceptionHandler` to HTTP `409` with title `"Conflict"` and detail `"The request conflicted with another request. Please try again."`.
 
-3. **User email update endpoint methods and DTO fields (`UsersController.cs`, `UpdateUserEmailDTO.cs`)**
+3. **User email update endpoint methods and DTO fields (`UsersController.cs`, `UpdateUserEmailDto.cs`)**
    - Both `PATCH` and `PUT` are accepted for `/api/users/updateEmail` and `/api/users/updatePassword`.
-   - `UpdateUserEmailDTO` defines `[Required]` on `Email` and also aliases `NewEmail` to the same backing field; sending `{ email }` matches validation cleanly.
+   - `UpdateUserEmailDto` defines `[Required]` on `Email` and also aliases `NewEmail` to the same backing field; sending `{ email }` matches validation cleanly.
    - `UpdateUserEmailUseCase` checks `GetUserByEmailAsync` without excluding the current user, so submitting the user's existing email returns `409` `"Email Already Exists"`.
 
 4. **Admin option/value endpoints response payloads (`ProductsController.cs`)**
-   - `POST /api/products/{id}/variants`, `POST /api/products/{id}/options`, `PATCH /api/products/{id}/options/{optionId}`, `POST /api/products/{id}/options/{optionId}/values`, and `PATCH /api/products/{id}/options/{optionId}/values/{valueId}` all return HTTP `200` with `GetProductDetailDTO`.
+   - `POST /api/products/{id}/variants`, `POST /api/products/{id}/options`, `PATCH /api/products/{id}/options/{optionId}`, `POST /api/products/{id}/options/{optionId}/values`, and `PATCH /api/products/{id}/options/{optionId}/values/{valueId}` all return HTTP `200` with `GetProductDetailDto`.
    - Per specification robustness guidance, the frontend still refetches `GET /api/products/{id}` after every admin mutation.
 
 5. **Product catalog `minPrice` and price filtering (`ProductRepo.cs`, `ProductFilter.cs`)**
@@ -54,3 +54,19 @@ Source of truth verified against:
 5. **JWT role claim format (`TokenService.cs`)**: `TokenService` writes `ClaimTypes.Role` (`http://schemas.microsoft.com/ws/2008/06/identity/claims/role`) with `"Admin"` when `IsAdmin == true`. Token expiry is 15 minutes (`appsettings.json`: `ExpireMinutes = 15`), refresh token expiry is 7 days.
 6. **Logout requires valid bearer token**: `POST /api/auth/logout` is `[Authorize]`. The frontend refreshes an expiring access token before calling logout and always clears client session state regardless of server response.
 7. **Cart validate mutates state**: `POST /api/cart/validate` removes unavailable items and updates stored price snapshots, so the frontend always refetches `GET /api/cart` afterwards while preserving validation issues in page state.
+
+## Verified Order Contracts (`OrderController.cs`, `CreateOrderUseCase.cs`, `PreviewOrderUseCase.cs`, `GlobalExceptionHandler.cs`)
+
+All endpoints under `/api/orders` require `[Authorize]` (bearer token) and extract the user ID via `User.TryGetUserId()`. All backend DTOs use PascalCase `Dto` / `Dtos` naming (`Ecomm.Application.Dtos.*`), while JSON payloads remain camelCase.
+
+1. **`POST /api/orders/preview`**
+   - Request (`CreateOrderDto`): `{ address: string }` (`[Required]`, `[MaxLength(200)]`).
+   - Response (`OrderPreviewDto`, `200 OK`): `{ address, items: [{ productName, variantLabel, imageUrl, unitPrice, quantity, lineTotal }], totalPrice }`.
+   - Behavior: Strictly read-only. Reads `ICartRepo.GetCartDisplayAsync(userId)` (`AsNoTracking()`); does not run `ValidateCartUseCase`, does not instantiate `Order`/`OrderItem`, does not decrease stock, and does not mutate the cart or call `SaveChangesAsync()`. Throws `EmptyCartException` (`400 Bad Request`, title `"Cart Is Empty"`) when the cart has no active items.
+
+2. **`POST /api/orders`**
+   - Request (`CreateOrderDto`): `{ address: string }` (`[Required]`, `[MaxLength(200)]`).
+   - Response (`CreatedOrderDto`, `200 OK`): `{ orderId, address }`.
+   - Behavior: Re-validates the cart via `ValidateCartUseCase` immediately before placing the order. If the cart is empty after validation, throws `EmptyCartException` (`400 Bad Request`, `"Cart Is Empty"`). On success, creates an `Order` in `OrderStatus.Placed`, persists `OrderItem` snapshots (including `ImageUrl`), decreases variant stock (`xmin` optimistic concurrency token), clears cart items, and saves atomically in one `SaveChangesAsync()` call. Concurrent stock updates produce `DbUpdateConcurrencyException` (`409 Conflict`, `"Concurrency Conflict"`).
+   - **Structured `InvalidCartException` ProblemDetails (`409 Conflict`):** When cart validation fails, `GlobalExceptionHandler` returns `status: 409`, `title: "Invalid Cart"`, `detail: "Your cart has changed. Review the issues and try again."`, and attaches `issues` in `ProblemDetails.Extensions` containing the serialized `CartItemValidationIssueDto` array (`variantId`, `productName`, `variantLabel`, `issueTypes`, `messages`, `oldPrice`, `newPrice`, `availableQuantity`, `message`).
+   - **Payments:** No payment endpoints, payment entities, or payment status flows exist on the backend.

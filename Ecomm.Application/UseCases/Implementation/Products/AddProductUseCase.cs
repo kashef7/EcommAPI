@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Products;
@@ -29,7 +29,7 @@ public class AddProductUseCase : IAddProductUseCase
         _logger = logger;
     }
 
-    public async Task<GetProductDetailDTO> ExecuteAsync(AddProductDTO dto)
+    public async Task<GetProductDetailDto> ExecuteAsync(AddProductDto dto)
     {
         var category = await _categoryRepo.GetByIdAsync(dto.CategoryId);
         if (category == null)

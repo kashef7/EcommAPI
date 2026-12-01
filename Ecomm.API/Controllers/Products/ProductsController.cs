@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.UseCases.Abstraction.Products;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -62,7 +62,7 @@ public class ProductsController : ControllerBase
 
     [AllowAnonymous]
     [HttpGet]
-    public async Task<IActionResult> GetProducts([FromQuery] ProductQueryParamsDTO queryParams)
+    public async Task<IActionResult> GetProducts([FromQuery] ProductQueryParamsDto queryParams)
     {
         var result = await _getAllProductsUseCase.ExecuteAsync(queryParams);
         return Ok(result);
@@ -78,7 +78,7 @@ public class ProductsController : ControllerBase
     
     [HttpPost]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> AddProduct(AddProductDTO addProductDto)
+    public async Task<IActionResult> AddProduct(AddProductDto addProductDto)
     {
         var newProduct = await _addProductUseCase.ExecuteAsync(addProductDto);
         return CreatedAtAction(nameof(GetProductById), new { id = newProduct.Id }, newProduct);
@@ -86,7 +86,7 @@ public class ProductsController : ControllerBase
 
     [HttpPatch("{id:guid}")]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> UpdateProduct(Guid id, UpdateProductDTO updateProductDto)
+    public async Task<IActionResult> UpdateProduct(Guid id, UpdateProductDto updateProductDto)
     {
         await _updateProductUseCase.ExecuteAsync(id, updateProductDto);
         return NoContent();
@@ -94,7 +94,7 @@ public class ProductsController : ControllerBase
 
     [HttpPatch("{id:guid}/variants/{variantId:guid}")] //Note: Should be /price like the /stock since it is specific not general
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> UpdateVariantPrice(Guid id, Guid variantId, UpdateVariantPriceDTO dto)
+    public async Task<IActionResult> UpdateVariantPrice(Guid id, Guid variantId, UpdateVariantPriceDto dto)
     {
         await _updateVariantPriceUseCase.ExecuteAsync(id, variantId, dto);
         return NoContent();
@@ -102,7 +102,7 @@ public class ProductsController : ControllerBase
 
     [HttpPatch("{id:guid}/variants/{variantId:guid}/stock")]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> AdjustStock(Guid id, Guid variantId, AdjustProductStockDTO dto)
+    public async Task<IActionResult> AdjustStock(Guid id, Guid variantId, AdjustProductStockDto dto)
     {
         var result = await _adjustProductStockUseCase.ExecuteAsync(id, variantId, dto);
         return Ok(result);
@@ -118,7 +118,7 @@ public class ProductsController : ControllerBase
 
     [HttpPost("{id:guid}/variants")]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> AddVariant(Guid id, AddProductVariantDTO dto)
+    public async Task<IActionResult> AddVariant(Guid id, AddProductVariantDto dto)
     {
         var result = await _addProductVariantUseCase.ExecuteAsync(id, dto);
         return Ok(result);
@@ -134,7 +134,7 @@ public class ProductsController : ControllerBase
 
     [HttpPost("{id:guid}/options")]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> AddOption(Guid id, AddProductOptionDTO dto)
+    public async Task<IActionResult> AddOption(Guid id, AddProductOptionDto dto)
     {
         var result = await _addProductOptionUseCase.ExecuteAsync(id, dto);
         return Ok(result);
@@ -142,7 +142,7 @@ public class ProductsController : ControllerBase
 
     [HttpPatch("{id:guid}/options/{optionId:guid}")]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> RenameOption(Guid id, Guid optionId, RenameProductOptionDTO dto)
+    public async Task<IActionResult> RenameOption(Guid id, Guid optionId, RenameProductOptionDto dto)
     {
         var result = await _renameProductOptionUseCase.ExecuteAsync(id, optionId, dto);
         return Ok(result);
@@ -158,7 +158,7 @@ public class ProductsController : ControllerBase
 
     [HttpPost("{id:guid}/options/{optionId:guid}/values")]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> AddOptionValue(Guid id, Guid optionId, AddProductOptionValueDTO dto)
+    public async Task<IActionResult> AddOptionValue(Guid id, Guid optionId, AddProductOptionValueDto dto)
     {
         var result = await _addProductOptionValueUseCase.ExecuteAsync(id, optionId, dto);
         return Ok(result);
@@ -166,7 +166,7 @@ public class ProductsController : ControllerBase
 
     [HttpPatch("{id:guid}/options/{optionId:guid}/values/{valueId:guid}")]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> RenameOptionValue(Guid id, Guid optionId, Guid valueId, RenameProductOptionValueDTO dto)
+    public async Task<IActionResult> RenameOptionValue(Guid id, Guid optionId, Guid valueId, RenameProductOptionValueDto dto)
     {
         var result = await _renameProductOptionValueUseCase.ExecuteAsync(id, optionId, valueId, dto);
         return Ok(result);

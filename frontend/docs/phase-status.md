@@ -17,6 +17,7 @@ Specification: `frontend/frontendPrompt.md`.
 - Phase 9 (Light/Dark Theme System, Visual Depth & Living Documentation): Completed (Build & Review passed)
 - Phase 9B (Coastal Editorial Palette Refresh & Catalog Tightening): Completed (Build & Verification passed)
 - Phase 9C (Dark Mode Surface Separation, Palette Balance & Intro Tightening): Completed (Build & Verification passed)
+- Phase 10 (Order Preview, Checkout and Order Placement): Completed (Build, Independent Review & Verification passed)
 
 ## Step 0 Notes
 
@@ -101,3 +102,25 @@ Specification: `frontend/frontendPrompt.md`.
 - Re-engineered dark mode surface separation in `src/styles/tokens.css`: `#0B1014` obsidian-slate canvas, `#0D1519` recessed `--color-input-bg`, `#101D23` sunken wells, `#16272E` cards, `#193842` bands, `#1F3944` elevated overlays, and `#194350` Deep Petrol header/footer chrome.
 - Balanced all 4 anchor colors across `tokens.css`, `Form.module.css`, `QuantityStepper.module.css`, `Chip.module.css`, `SegmentedOptionGroup.module.css`, and `ProductView.module.css` (Soft Sage `--color-selection-bg` on selected chips/options; Warm Coral `--color-primary` reserved for dark-mode CTAs and cart badge).
 - Added `.rm-ornament--compact` in `src/styles/utilities.css` to eliminate excess bottom margin inside `CatalogView`'s intro band, synced all 10 HTML files and `theme.ts`, updated `docs/*`, and verified `npm run check`, `npm run format:check`, WCAG contrast, surface luminance separation, and CSP SHA-256 hashes.
+
+## Phase 10 (Order Preview, Checkout and Order Placement) Summary (Gate 2 Review Passed)
+
+- **Gate 1 Implementation:**
+  - Standardized all `40` backend DTO types (`31` `.cs` files) and the `Ecomm.Application/Dtos/` folder/namespace segment from `DTO`/`DTOs` to `Dto`/`Dtos` across all `.NET` projects while preserving camelCase JSON wire contracts.
+  - Updated `GlobalExceptionHandler` so `InvalidCartException` (`409 Invalid Cart`) attaches `issues` in `ProblemDetails.Extensions`.
+  - Extended `ParsedProblemDetails`, `ApiError`, and `client.ts` (`src/core/http/`) with a generic `extensions` map capturing non-standard top-level ProblemDetails properties without introducing circular or feature-specific dependencies.
+  - Added `src/api/orders.api.ts`, order DTO wire types in `src/api/types.ts`, `routes.checkout()`, and `LIMITS.orderAddressMax`.
+  - Connected `CartSummaryPanel` (`cart.html`) to `checkout.html` with `"Proceed to checkout"` when the cart has items.
+  - Built `checkout.html`, `src/pages/checkout/main.tsx`, `vite.config.ts` MPA input, `eslint.config.js` feature boundary rules for `orders`, and `src/features/orders/` (`copy.ts`, `checkout-validation.ts`, `order-issues.ts`, `useCheckoutPage.ts`, `CheckoutAddressStep.tsx`, `CheckoutPreviewStep.tsx`, `OrderValidationIssuesBanner.tsx`, `CheckoutConfirmation.tsx`, `CheckoutView.tsx`, `CheckoutView.module.css`).
+  - Updated `frontendPrompt.md`, `README.md`, `docs/backend-notes.md`, `docs/architecture.md`, `docs/decisions.md`, `docs/deployment.md`, `docs/qa-checklist.md`, and `docs/phase-status.md`.
+- **Gate 2 Independent Review & Fixes Applied:**
+  1. **Mid-flight address edit race & empty-items preview guard (`CheckoutAddressStep.tsx`, `useCheckoutPage.ts`):** Added `readOnly={submitting}` on the address `Input` during `POST /api/orders/preview` and handled unexpected empty-items preview responses as empty-cart transitions.
+  2. **Header cart sync on `409 Invalid Cart` (`useCheckoutPage.ts`, `CheckoutView.tsx`, `pages/checkout/main.tsx`):** Renamed callback prop to `onCartUpdated` (matching `ProductView`) and synchronized `refreshCartSummary()` on `409 Invalid Cart` as well because backend `ValidateCartUseCase` removes `Unavailable` items on the server before throwing.
+  3. **Keyboard & mobile error visibility (`CheckoutPreviewStep.tsx`, `useCheckoutPage.ts`):** Added a focusable feedback region (`feedbackRef`, `tabIndex={-1}`) around placement banners so keyboard and mobile users are focused/scrolled to `"Your order needs attention"` or form-level errors on failure, and cleaned up focus timers on unmount.
+  4. **Mobile cart sticky bar clearance (`CartView.module.css`) & deployment docs (`docs/deployment.md`):** Increased mobile bottom page padding in `CartView.module.css` to `224px` for `320px` viewports and added `checkout.html` to `docs/deployment.md`.
+  5. **Expanded test coverage:** Added tests in `problem-details.test.ts`, `client.test.ts`, and `CheckoutView.test.tsx` covering empty `403` extensions, loading skeleton + `ErrorState` retry, preview failure preserving address, `OutOfStock` structured issues, non-structured `409` fallback, and focus movement.
+- **Gate 2 Verification Results:**
+  - `dotnet build`: Succeeded (`0 Warning(s)`, `0 Error(s)`). Zero remaining `DTO` type identifiers or `DTOs` namespaces in `.NET` source/project files.
+  - `npm run format`, `npm run check`, `npm run format:check`: Passed (`typecheck`, `eslint` with zero layer/a11y errors, `39` Vitest files / `132` tests passed, `vite build` emitted all `10` production routes including `dist/checkout.html` with `checkout` JS `18.05 kB` / `5.56 kB` gzip and dual SHA-256 CSP hashes).
+- **Remaining Concerns:**
+  - Interactive browser QA against a live PostgreSQL-backed `Ecomm.API` instance across `320px`–`1440px`, light/dark themes, and all order failure states (`docs/qa-checklist.md` Section 6) was not executed headlessly in this pass and remains for manual verification.

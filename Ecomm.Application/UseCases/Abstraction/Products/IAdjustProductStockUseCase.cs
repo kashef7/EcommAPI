@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 
 namespace Ecomm.Application.UseCases.Abstraction.Products;
 
 public interface IAdjustProductStockUseCase
 {
-    Task<ProductStockDTO> ExecuteAsync(Guid productId, Guid variantId, AdjustProductStockDTO dto);
+    Task<ProductStockDto> ExecuteAsync(Guid productId, Guid variantId, AdjustProductStockDto dto);
 }

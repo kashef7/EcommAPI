@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Categories;
+using Ecomm.Application.Dtos.Categories;
 
 namespace Ecomm.Application.UseCases.Abstraction.Categories;
 
 public interface IGetAllCategoriesUseCase
 {
-    Task<IReadOnlyList<CategoryDTO>> ExecuteAsync();
+    Task<IReadOnlyList<CategoryDto>> ExecuteAsync();
 }

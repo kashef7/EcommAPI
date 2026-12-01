@@ -25,6 +25,8 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             InvalidStatusTransitionException => (StatusCodes.Status409Conflict, "Invalid Status Transition"),
             EmailAlreadyExistsException => (StatusCodes.Status409Conflict, "Email Already Exists"),
             ProductConflictException => (StatusCodes.Status409Conflict, "Conflict"),
+            InvalidCartException => (StatusCodes.Status409Conflict, "Invalid Cart"),
+            
 
             // 401 Unauthorized: All authentication & refresh token failures
             InvalidCredentialsException => (StatusCodes.Status401Unauthorized, "Invalid Credentials"),
@@ -45,6 +47,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             // 400 Bad Request: Domain validation rules (keep below specific subclasses if any inherit from DomainException)
             IncorrectPasswordException => (StatusCodes.Status400BadRequest, "Incorrect Password"),
             DomainException => (StatusCodes.Status400BadRequest, "Domain Validation Error"),
+            EmptyCartException => (StatusCodes.Status400BadRequest, "Cart Is Empty"),
 
             // 409 Conflict: Concurrency / unique constraint violation
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Concurrency Conflict"),
@@ -80,6 +83,11 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             Title = title,
             Detail = detail
         };
+
+        if (exception is InvalidCartException invalidCartException)
+        {
+            problemDetails.Extensions["issues"] = invalidCartException.Issues;
+        }
 
         httpContext.Response.StatusCode = statusCode;
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);

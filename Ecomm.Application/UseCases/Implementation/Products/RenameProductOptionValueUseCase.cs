@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Products;
@@ -22,7 +22,7 @@ public class RenameProductOptionValueUseCase : IRenameProductOptionValueUseCase
         _logger = logger;
     }
 
-    public async Task<GetProductDetailDTO> ExecuteAsync(Guid productId, Guid optionId, Guid valueId, RenameProductOptionValueDTO dto)
+    public async Task<GetProductDetailDto> ExecuteAsync(Guid productId, Guid optionId, Guid valueId, RenameProductOptionValueDto dto)
     {
         var product = await _productRepo.GetByIdForOptionsUpdateAsync(productId)
             ?? throw new ProductNotFoundException();

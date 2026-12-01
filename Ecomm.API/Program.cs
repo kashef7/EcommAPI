@@ -6,11 +6,13 @@ using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.Services.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Carts;
 using Ecomm.Application.UseCases.Abstraction.Categories;
+using Ecomm.Application.UseCases.Abstraction.Orders;
 using Ecomm.Application.UseCases.Abstraction.Products;
 using Ecomm.Application.UseCases.Abstraction.Tags;
 using Ecomm.Application.UseCases.Abstraction.Users;
 using Ecomm.Application.UseCases.Implementation.Carts;
 using Ecomm.Application.UseCases.Implementation.Categories;
+using Ecomm.Application.UseCases.Implementation.Orders;
 using Ecomm.Application.UseCases.Implementation.Products;
 using Ecomm.Application.UseCases.Implementation.Tags;
 using Ecomm.Application.UseCases.Implementation.Users;
@@ -132,6 +134,9 @@ try
     builder.Services.AddScoped<IRemoveCartItemUseCase, RemoveCartItemUseCase>();
     builder.Services.AddScoped<IClearCartUseCase, ClearCartUseCase>();
     builder.Services.AddScoped<IValidateCartUseCase, ValidateCartUseCase>();
+    builder.Services.AddScoped<IOrderRepo, OrderRepo>();
+    builder.Services.AddScoped<ICreateOrderUseCase, CreateOrderUseCase>();
+    builder.Services.AddScoped<IPreviewOrderUseCase, PreviewOrderUseCase>();
     
     builder.Services.AddHealthChecks()
         .AddNpgSql(connectionString, name: "postgres", tags: ["ready"]);

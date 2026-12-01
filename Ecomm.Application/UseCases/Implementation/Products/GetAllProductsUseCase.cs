@@ -1,5 +1,5 @@
 using Ecomm.Application.Common;
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Products;
 using Ecomm.Domain.Queries.Products;
@@ -18,7 +18,7 @@ public class GetAllProductsUseCase : IGetAllProductsUseCase
         _logger = logger;
     }
     
-    public async Task<PagedResult<GetProductDTO>> ExecuteAsync(ProductQueryParamsDTO queryParams)
+    public async Task<PagedResult<GetProductDto>> ExecuteAsync(ProductQueryParamsDto queryParams)
     {
         var productQuery = new ProductQuery(
             queryParams.PageNumber,
@@ -34,7 +34,7 @@ public class GetAllProductsUseCase : IGetAllProductsUseCase
 
         var (products, totalCount) = await _productRepo.GetAllAsync(productQuery);
 
-        return new PagedResult<GetProductDTO>
+        return new PagedResult<GetProductDto>
         {
             Items = products,
             TotalCount = totalCount,

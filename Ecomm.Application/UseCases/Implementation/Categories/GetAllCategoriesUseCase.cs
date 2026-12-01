@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Categories;
+using Ecomm.Application.Dtos.Categories;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Categories;
 using Microsoft.Extensions.Logging;
@@ -16,11 +16,11 @@ public class GetAllCategoriesUseCase : IGetAllCategoriesUseCase
         _logger = logger;
     }
 
-    public async Task<IReadOnlyList<CategoryDTO>> ExecuteAsync()
+    public async Task<IReadOnlyList<CategoryDto>> ExecuteAsync()
     {
         var categories = await _categoryRepo.GetAllAsync();
         return categories
-            .Select(c => new CategoryDTO(c.Id, c.Name, c.CreatedAt, c.UpdatedAt))
+            .Select(c => new CategoryDto(c.Id, c.Name, c.CreatedAt, c.UpdatedAt))
             .ToList();
     }
 }

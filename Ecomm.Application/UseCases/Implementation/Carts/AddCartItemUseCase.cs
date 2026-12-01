@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Carts;
+using Ecomm.Application.Dtos.Carts;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Carts;
@@ -19,7 +19,7 @@ public class AddCartItemUseCase : IAddCartItemUseCase
         _logger = logger;
     }
 
-    public async Task ExecuteAsync(Guid userId, AddCartItemDTO addCartItemDto)
+    public async Task ExecuteAsync(Guid userId, AddCartItemDto addCartItemDto)
     {
         var cart = await _cartRepo.GetOrCreateCartAsync(userId);
         

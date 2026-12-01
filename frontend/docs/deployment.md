@@ -18,6 +18,7 @@ dist/
   index.html
   product.html
   cart.html
+  checkout.html
   login.html
   signup.html
   profile.html

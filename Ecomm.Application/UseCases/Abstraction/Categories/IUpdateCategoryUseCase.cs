@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Categories;
+using Ecomm.Application.Dtos.Categories;
 
 namespace Ecomm.Application.UseCases.Abstraction.Categories;
 
 public interface IUpdateCategoryUseCase
 {
-    Task ExecuteAsync(Guid id, UpdateCategoryDTO dto);
+    Task ExecuteAsync(Guid id, UpdateCategoryDto dto);
 }

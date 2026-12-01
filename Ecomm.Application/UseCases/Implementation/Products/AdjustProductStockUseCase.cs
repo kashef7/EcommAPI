@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Products;
@@ -19,7 +19,7 @@ public class AdjustProductStockUseCase : IAdjustProductStockUseCase
         _logger = logger;
     }
 
-    public async Task<ProductStockDTO> ExecuteAsync(Guid productId, Guid variantId, AdjustProductStockDTO dto)
+    public async Task<ProductStockDto> ExecuteAsync(Guid productId, Guid variantId, AdjustProductStockDto dto)
     {
         var variant = await _productRepo.GetVariantByIdAsync(variantId);
         if (variant == null || variant.ProductId != productId)
@@ -39,7 +39,7 @@ public class AdjustProductStockUseCase : IAdjustProductStockUseCase
             }
 
             _logger.LogInformation("Stock for variant {VariantId} adjusted by {Delta}. Resulting stock: {Stock}", variantId, delta, current.Value);
-            return new ProductStockDTO(variantId, current.Value);
+            return new ProductStockDto(variantId, current.Value);
         }
 
         if (current is null)

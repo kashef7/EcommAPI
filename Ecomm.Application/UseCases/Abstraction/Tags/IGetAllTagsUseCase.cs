@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Tags;
+using Ecomm.Application.Dtos.Tags;
 
 namespace Ecomm.Application.UseCases.Abstraction.Tags;
 
 public interface IGetAllTagsUseCase
 {
-    Task<IReadOnlyList<TagDTO>> ExecuteAsync();
+    Task<IReadOnlyList<TagDto>> ExecuteAsync();
 }

@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.Services.Abstraction;
@@ -23,7 +23,7 @@ public class RefreshUserTokenUseCase : IRefreshUserTokenUseCase
         _logger = logger;
     }
 
-    public async Task<AuthUserDTO> ExecuteAsync(string refreshToken)
+    public async Task<AuthUserDto> ExecuteAsync(string refreshToken)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))
         {
@@ -57,7 +57,7 @@ public class RefreshUserTokenUseCase : IRefreshUserTokenUseCase
         
         _logger.LogInformation("Tokens Updated Successfully for User {UserId}", user.Id);
         
-        return new AuthUserDTO(
+        return new AuthUserDto(
             user.Name, 
             user.Email, 
             newRefreshTokenRaw, 

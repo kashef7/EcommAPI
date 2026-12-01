@@ -19,9 +19,40 @@ describe('ProblemDetails parsing and field mapping', () => {
     );
 
     expect(parsed.status).toBe(400);
+    expect(parsed.extensions).toEqual({});
     const mapped = mapFieldErrors(parsed.fieldErrors, ['email', 'name']);
     expect(mapped.fields['email']).toBe('Email is invalid.');
     expect(mapped.summary).toEqual(['Price must be positive.', 'Server validation issue.']);
+  });
+
+  it('captures additional top-level extension properties such as issues', () => {
+    const issues = [
+      {
+        variantId: 'var-1',
+        productName: 'T-Shirt',
+        variantLabel: 'Size: Large',
+        issueTypes: ['InsufficientStock'],
+        messages: ['Only 2 available, but 5 requested.'],
+        availableQuantity: 2,
+      },
+    ];
+    const parsed = parseProblemDetails(
+      {
+        type: 'about:blank',
+        status: 409,
+        title: 'Invalid Cart',
+        detail: 'Your cart has changed. Review the issues and try again.',
+        issues,
+      },
+      409,
+    );
+
+    expect(parsed.status).toBe(409);
+    expect(parsed.title).toBe('Invalid Cart');
+    expect(parsed.extensions).toEqual({ issues });
+
+    expect(parseProblemDetails(null, 500).extensions).toEqual({});
+    expect(parseProblemDetails('raw-string', 502).extensions).toEqual({});
   });
 
   it('maps indexed variant paths like Variants[0].Price to row index and field', () => {

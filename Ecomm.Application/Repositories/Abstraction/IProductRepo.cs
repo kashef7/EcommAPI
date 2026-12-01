@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Domain.Entities.Products;
 using Ecomm.Domain.Queries.Products;
 
@@ -6,7 +6,7 @@ namespace Ecomm.Application.Repositories.Abstraction;
 
 public interface IProductRepo
 {
-    Task<(IReadOnlyList<GetProductDTO> items, int totalCount)> GetAllAsync(ProductQuery query);
+    Task<(IReadOnlyList<GetProductDto> items, int totalCount)> GetAllAsync(ProductQuery query);
     Task<Product?> GetByIdWithDetailsAsync(Guid id);
     Task<Product?> GetByIdForUpdateAsync(Guid id);
     Task<Product?> GetByIdForOptionsUpdateAsync(Guid id);

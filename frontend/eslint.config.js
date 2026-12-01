@@ -3,7 +3,7 @@ import globals from 'globals';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import tseslint from 'typescript-eslint';
 
-const FEATURE_NAMES = ['auth', 'catalog', 'product', 'cart', 'profile', 'admin'];
+const FEATURE_NAMES = ['auth', 'catalog', 'product', 'cart', 'orders', 'profile', 'admin'];
 
 function forbidLayerPatterns(layers, extraRegexes = []) {
   const joined = layers.join('|');
@@ -237,7 +237,7 @@ export default tseslint.config(
       'no-restricted-imports': forbidLayerPatterns(
         ['api', 'ui'],
         [
-          '^(?:@/features/(?:auth|catalog|product|profile)/.+|(?:\\.\\./)+features/(?:auth|catalog|product|profile)/.+)$',
+          '^(?:@/features/(?:auth|catalog|product|orders|profile)/.+|(?:\\.\\./)+features/(?:auth|catalog|product|orders|profile)/.+)$',
           '^(?:@/features/admin/(?!categories$|products$|product-editor$).+|(?:\\.\\./)+features/admin/(?!categories$|products$|product-editor$).+)$',
           '^(?:@/features/cart/(?!summary$).+|(?:\\.\\./)+features/cart/(?!summary$).+)$',
         ],

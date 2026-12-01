@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Categories;
+using Ecomm.Application.Dtos.Categories;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Categories;
 using Ecomm.Domain.Entities.Categories;
@@ -17,13 +17,13 @@ public class CreateCategoryUseCase : ICreateCategoryUseCase
         _logger = logger;
     }
 
-    public async Task<CategoryDTO> ExecuteAsync(CreateCategoryDTO dto)
+    public async Task<CategoryDto> ExecuteAsync(CreateCategoryDto dto)
     {
         var category = new Category(dto.Name);
         await _categoryRepo.AddAsync(category);
         await _categoryRepo.SaveChangesAsync();
 
         _logger.LogInformation("Category {CategoryId} ({CategoryName}) created", category.Id, category.Name);
-        return new CategoryDTO(category.Id, category.Name, category.CreatedAt, category.UpdatedAt);
+        return new CategoryDto(category.Id, category.Name, category.CreatedAt, category.UpdatedAt);
     }
 }

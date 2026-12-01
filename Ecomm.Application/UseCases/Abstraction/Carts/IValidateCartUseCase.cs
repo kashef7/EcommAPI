@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Carts;
+using Ecomm.Application.Dtos.Carts;
 
 namespace Ecomm.Application.UseCases.Abstraction.Carts;
 
 public interface IValidateCartUseCase
 {
-    Task<CartValidationResultDTO> ExecuteAsync(Guid userId);
+    Task<CartValidationResultDto> ExecuteAsync(Guid userId);
 }

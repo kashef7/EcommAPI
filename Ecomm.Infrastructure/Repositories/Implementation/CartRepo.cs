@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Carts;
+using Ecomm.Application.Dtos.Carts;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Domain.Entities.Carts;
@@ -41,6 +41,7 @@ public class CartRepo : ICartRepo
             .Include(c => c.Items)
                 .ThenInclude(i => i.Variant)
                     .ThenInclude(v => v.Product)
+                        .ThenInclude(p => p.Images)
             .Include(c => c.Items)
                 .ThenInclude(i => i.Variant)
                     .ThenInclude(v => v.OptionValues)
@@ -49,7 +50,7 @@ public class CartRepo : ICartRepo
             .FirstOrDefaultAsync(c => c.UserId == userId);
     }
 
-    public async Task<GetCartItemsDTO> GetCartDisplayAsync(Guid userId)
+    public async Task<GetCartItemsDto> GetCartDisplayAsync(Guid userId)
     {
         var cart = await _dbContext.Carts
             .AsNoTracking()
@@ -57,7 +58,7 @@ public class CartRepo : ICartRepo
 
         if (cart == null)
         {
-            return new GetCartItemsDTO([], 0m);
+            return new GetCartItemsDto([], 0m);
         }
 
         var items = await _dbContext.CartItems
@@ -85,7 +86,7 @@ public class CartRepo : ICartRepo
                 ? string.Join(", ", i.OptionValues.Select(ov => $"{ov.OptionName}: {ov.OptionVal}"))
                 : string.Empty;
             var lineTotal = i.UnitPrice * i.Quantity;
-            return new CartItemDTO(
+            return new CartItemDto(
                 i.VariantId,
                 i.ProductId,
                 i.ProductName,
@@ -97,7 +98,7 @@ public class CartRepo : ICartRepo
         }).ToList();
 
         var total = dtoList.Sum(i => i.LineTotal);
-        return new GetCartItemsDTO(dtoList, total);
+        return new GetCartItemsDto(dtoList, total);
     }
 
     public async Task RemoveProductFromAllCartsAsync(Guid productId)

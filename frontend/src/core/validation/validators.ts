@@ -17,6 +17,7 @@ export const LIMITS = {
   minStock: 0,
   maxStock: 1_000_000,
   maxCartQuantity: 1_000_000,
+  orderAddressMax: 200,
 } as const;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -55,6 +55,7 @@ describe('HTTP client, auth refresh, and logout', () => {
     ).rejects.toMatchObject({
       status: 403,
       kind: 'http',
+      extensions: {},
     });
   });
 

@@ -21,6 +21,7 @@ export const CART_COPY = {
     heading: 'Summary',
     itemsLabel: 'Items',
     totalLabel: 'Total',
+    checkoutButton: 'Proceed to checkout',
     reviewButton: 'Review cart',
     reviewingButton: 'Reviewing cart...',
     clearButton: 'Clear cart',

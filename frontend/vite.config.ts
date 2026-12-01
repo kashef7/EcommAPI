@@ -113,6 +113,7 @@ export default defineConfig(({ mode }) => {
           main: fileURLToPath(new URL('./index.html', import.meta.url)),
           product: fileURLToPath(new URL('./product.html', import.meta.url)),
           cart: fileURLToPath(new URL('./cart.html', import.meta.url)),
+          checkout: fileURLToPath(new URL('./checkout.html', import.meta.url)),
           login: fileURLToPath(new URL('./login.html', import.meta.url)),
           signup: fileURLToPath(new URL('./signup.html', import.meta.url)),
           profile: fileURLToPath(new URL('./profile.html', import.meta.url)),

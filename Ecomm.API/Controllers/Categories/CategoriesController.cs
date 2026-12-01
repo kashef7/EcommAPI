@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Categories;
+using Ecomm.Application.Dtos.Categories;
 using Ecomm.Application.UseCases.Abstraction.Categories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +37,7 @@ public class CategoriesController : ControllerBase
 
     [HttpPost]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> CreateCategory(CreateCategoryDTO dto)
+    public async Task<IActionResult> CreateCategory(CreateCategoryDto dto)
     {
         var category = await _createCategoryUseCase.ExecuteAsync(dto);
         return Created($"/api/categories/{category.Id}", category);
@@ -45,7 +45,7 @@ public class CategoriesController : ControllerBase
 
     [HttpPatch("{id:guid}")]
     [Authorize(Policy = "AdminOnly")]
-    public async Task<IActionResult> RenameCategory(Guid id, UpdateCategoryDTO dto)
+    public async Task<IActionResult> RenameCategory(Guid id, UpdateCategoryDto dto)
     {
         await _updateCategoryUseCase.ExecuteAsync(id, dto);
         return NoContent();

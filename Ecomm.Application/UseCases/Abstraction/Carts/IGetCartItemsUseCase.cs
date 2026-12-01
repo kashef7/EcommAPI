@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Carts;
+using Ecomm.Application.Dtos.Carts;
 
 namespace Ecomm.Application.UseCases.Abstraction.Carts;
 
 public interface IGetCartItemsUseCase
 {
-    Task<GetCartItemsDTO> ExecuteAsync(Guid userId);
+    Task<GetCartItemsDto> ExecuteAsync(Guid userId);
 }

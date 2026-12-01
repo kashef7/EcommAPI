@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Domain.Entities.Products;
 using Ecomm.Domain.Queries.Products;
@@ -17,7 +17,7 @@ public class ProductRepo : IProductRepo
         _dbContext = dbContext;
     }
 
-    public async Task<(IReadOnlyList<GetProductDTO> items, int totalCount)> GetAllAsync(ProductQuery productQuery)
+    public async Task<(IReadOnlyList<GetProductDto> items, int totalCount)> GetAllAsync(ProductQuery productQuery)
     {
         var query = _dbContext.Products
             .AsNoTracking()
@@ -48,7 +48,7 @@ public class ProductRepo : IProductRepo
             .Take(productQuery.PageSize);
 
         var items = await pagedQuery
-            .Select(p => new GetProductDTO(
+            .Select(p => new GetProductDto(
                 p.Id,
                 p.Name,
                 p.Category.Name,

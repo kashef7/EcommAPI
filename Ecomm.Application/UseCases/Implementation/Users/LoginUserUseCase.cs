@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.Services.Abstraction;
@@ -22,7 +22,7 @@ public class LoginUserUseCase : ILoginUserUseCase
         _passwordVerifier = passwordVerifier;
     }
 
-    public async Task<AuthUserDTO> ExecuteAsync(LoginUserDTO user)
+    public async Task<AuthUserDto> ExecuteAsync(LoginUserDto user)
     {
         var normalizedEmail = user.Email.Trim().ToLowerInvariant();
         var loggedInUser = await _userRepo.GetUserByEmailAsync(normalizedEmail);
@@ -42,6 +42,6 @@ public class LoginUserUseCase : ILoginUserUseCase
         loggedInUser.UpdateRefreshToken(refreshTokenHash, refreshTokenExpiresAt);
         await _userRepo.SaveChangesAsync();
         _logger.LogInformation("User {UserId} logged in successfully", loggedInUser.Id);
-        return new AuthUserDTO(loggedInUser.Name, loggedInUser.Email, refreshTokenRaw, accessToken, expiresIn, refreshTokenExpiresAt);
+        return new AuthUserDto(loggedInUser.Name, loggedInUser.Email, refreshTokenRaw, accessToken, expiresIn, refreshTokenExpiresAt);
     }
 }

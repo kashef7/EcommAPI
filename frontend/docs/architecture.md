@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-Royal Market is built as a multi-page application (MPA): each of the 9 production routes has its own HTML document, Rollup entry chunk, and browser navigation lifecycle enhanced progressively with CSS Cross-Document View Transitions (`@view-transition { navigation: auto; }` with fixed `site-header`) and internal link prefetching (`src/core/navigation/prefetch.ts`, skipped when `navigator.connection?.saveData` is true).
+Royal Market is built as a multi-page application (MPA): each of the 10 production routes has its own HTML document, Rollup entry chunk, and browser navigation lifecycle enhanced progressively with CSS Cross-Document View Transitions (`@view-transition { navigation: auto; }` with fixed `site-header`) and internal link prefetching (`src/core/navigation/prefetch.ts`, skipped when `navigator.connection?.saveData` is true).
 
 ## Layer Overview & ESLint Boundaries
 
@@ -16,7 +16,7 @@ Import directions are strictly enforced in `eslint.config.js` using `no-restrict
 | `src/features/<name>/model/` | Pure TypeScript domain logic, query builders, validation, combinations | Pure TS, `core/` non-UI helpers | Cross-feature, `api`, `ui`, `core/http`, `core/auth`, `core/data`, `layouts`, `app`, `pages`, `preact`, `@preact/signals`, `lucide-preact`, sibling `hooks/` or `components/` |
 | `src/features/<name>/hooks/` | Stateful logic, API orchestration, error mapping, cache invalidation | `api/`, `core/`, feature `model/` | Cross-feature, `ui`, `layouts`, `app`, `pages` |
 | `src/features/<name>/components/` | Presentational Preact components + copy | `ui/`, feature `hooks/` and `model/` | Cross-feature, `api`, `core/http`, `layouts`, `app`, `pages` |
-| `src/layouts/` | `SiteShell`, `AdminShell` | `config`, `core`, `ui`, `features/cart/summary` | `api`, `app`, `pages`, other features (`auth`, `catalog`, `product`, `profile`, `admin`, `cart` non-summary paths) |
+| `src/layouts/` | `SiteShell`, `AdminShell` | `config`, `core`, `ui`, `features/cart/summary` | `api`, `app`, `pages`, other features (`auth`, `catalog`, `product`, `orders`, `profile`, `admin`, `cart` non-summary paths) |
 | `src/app/` | `mountPage()` bootstrap, `ErrorBoundary`, global handlers | `config`, `core`, `ui`, `styles` | `api`, `features`, `layouts`, `pages` |
 | `src/pages/` | Minimal per-page mount entries (plus `/ui-kit.html` dev gallery) | `layouts/`, `app/`, feature public barrels | `api`, `ui` (except `src/pages/ui-kit/**`), internal feature subpaths |
 
@@ -117,3 +117,13 @@ To send uncaught exceptions and boundary crashes to an external telemetry provid
 
 2. Ensure CSP `connect-src` in `vite.config.ts` (and HTTP response headers) permits the ingestion endpoint if hosted separately.
 3. Call `setErrorReporter(new RemoteErrorReporter())` once inside `src/app/mountPage.tsx` before calling `installGlobalErrorHandlers(...)`.
+
+## Orders & Checkout Feature Data Flow (`src/features/orders/`)
+
+The checkout route (`checkout.html` -> `src/pages/checkout/main.tsx` -> `CheckoutView`) enforces `usePageAccess('authenticated')` and follows the strict `components -> hooks/model -> api/core` dependency direction:
+
+1. **Initial cart verification:** On mount, `useCheckoutPage` loads `GET /api/cart` via `useResource` (read-only). Empty carts render `EmptyState` (`"Your cart is empty"` + `"Continue shopping"`).
+2. **Stage A — Address entry & preview (`POST /api/orders/preview`):** `CheckoutAddressStep` validates the delivery address (`validateCheckoutAddress`, max `200` chars) and invokes `previewOrder({ address })`. Preview is strictly read-only and never invokes `POST /api/cart/validate`.
+3. **Stage B — Preview confirmation & invalidation:** `CheckoutPreviewStep` renders the confirmed delivery address, item snapshots (`ImageWithFallback`, unit price, quantity, line total), and total. Any edit to the address (`onAddressChange` or `"Edit address"`) clears the active preview so stale preview data can never be submitted.
+4. **Order placement (`POST /api/orders`):** `placeOrder()` submits `createOrder({ address })` with double-submit protection. On success, `CheckoutConfirmation` displays the `OrderId`, delivery address, and `Placed` status while `src/pages/checkout/main.tsx` invokes `refreshCartSummary()` from `@/features/cart/summary` to synchronize the header cart badge without introducing cross-feature imports inside `features/orders/`.
+5. **Structured validation issues (`409 Invalid Cart`):** `parseProblemDetails()` in `src/core/http/problem-details.ts` captures arbitrary top-level ProblemDetails keys in `ApiError.extensions`. When `POST /api/orders` rejects with `409` `"Invalid Cart"`, `src/features/orders/model/order-issues.ts` safely validates and parses `error.extensions['issues']` (falling back to `toUserMessage()` if missing or malformed) and `OrderValidationIssuesBanner` renders each affected product with `"Return to cart"` while keeping the entered address and preview intact.

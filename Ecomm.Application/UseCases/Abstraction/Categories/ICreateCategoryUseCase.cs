@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Categories;
+using Ecomm.Application.Dtos.Categories;
 
 namespace Ecomm.Application.UseCases.Abstraction.Categories;
 
 public interface ICreateCategoryUseCase
 {
-    Task<CategoryDTO> ExecuteAsync(CreateCategoryDTO dto);
+    Task<CategoryDto> ExecuteAsync(CreateCategoryDto dto);
 }

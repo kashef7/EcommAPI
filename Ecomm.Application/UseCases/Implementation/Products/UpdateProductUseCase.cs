@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Products;
@@ -25,7 +25,7 @@ public class UpdateProductUseCase : IUpdateProductUseCase
         _logger = logger;
     }
 
-    public async Task ExecuteAsync(Guid id, UpdateProductDTO productDto)
+    public async Task ExecuteAsync(Guid id, UpdateProductDto productDto)
     {
         var product = await _productRepo.GetByIdForUpdateAsync(id);
         if (product == null)

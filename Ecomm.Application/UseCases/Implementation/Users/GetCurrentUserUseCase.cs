@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Users;
@@ -16,13 +16,13 @@ public class GetCurrentUserUseCase : IGetCurrentUserUseCase
         _userRepo = userRepo;
         _logger = logger;
     }
-    public async Task<GetCurrentUserDTO> ExecuteAsync(Guid id)
+    public async Task<GetCurrentUserDto> ExecuteAsync(Guid id)
     {
         var user = await _userRepo.GetUserByIdAsync(id);
         if (user == null)
         {
             throw new UserNotFoundException();
         }
-        return new GetCurrentUserDTO(user.Name, user.Email);
+        return new GetCurrentUserDto(user.Name, user.Email);
     }
 }

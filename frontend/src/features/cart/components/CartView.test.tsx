@@ -121,6 +121,9 @@ describe('CartView', () => {
     });
     expect(cartSummary.value.count).toBe(3);
 
+    const checkoutLink = screen.getByRole('link', { name: 'Proceed to checkout' });
+    expect(checkoutLink.getAttribute('href')).toBe('/checkout.html');
+
     vi.useFakeTimers();
     const increaseButtons = screen.getAllByRole('button', { name: 'Increase quantity' });
     fireEvent.click(increaseButtons[0]!);
@@ -184,6 +187,7 @@ describe('CartView', () => {
     await waitFor(() => {
       expect(screen.getByText('Your cart is empty')).toBeTruthy();
     });
+    expect(screen.queryByRole('link', { name: 'Proceed to checkout' })).toBeNull();
     expect(cartSummary.value.count).toBe(0);
   });
 

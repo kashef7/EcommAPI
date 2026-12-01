@@ -109,3 +109,16 @@
     - Re-anchored dark mode `--color-bg` to neutral obsidian-slate (`#0B1014`) while keeping `--color-chrome-bg` at Deep Petrol (`#194350`), stepping cards (`#16272E`) and bands (`#193842`) cleanly above the canvas.
     - Added `--color-input-bg` (`#F8FBFA` light / `#0D1519` dark) for recessed `Form` and `QuantityStepper` controls, and `--color-selection-*` (`#CFE3DF` / `#9DBEB8` Soft Sage) for `Chip` and `SegmentedOptionGroup` selections so Warm Coral (`#FF8882`) remains dedicated to high-priority primary CTAs.
     - Added `.rm-ornament--compact` in `src/styles/utilities.css` (`margin-block: var(--space-3) var(--space-1)`) to eliminate the `24px` excess bottom margin beneath the diamond rule in `CatalogView`'s intro band.
+
+## Phase 10 — Order Preview, Checkout and Order Placement
+
+24. **Separate Read-Only Preview and Validating Placement Operations**
+    - Order preview (`POST /api/orders/preview`) and actual order placement (`POST /api/orders`) remain strictly separate operations. Preview reads current cart display projections into `OrderPreviewDto` without instantiating temporary `Order` entities, mutating stock/cart, running `ValidateCartUseCase`, or touching payment infrastructure; order placement re-validates the cart and persists the `Order`, `OrderItems`, stock deductions, and cleared cart atomically.
+    - Modifying the delivery address in `useCheckoutPage` immediately invalidates any previously generated preview so users must confirm a fresh preview before placing an order.
+
+25. **Generic `ProblemExtensions` in `core/http` with Feature-Level Issue Parsing**
+    - Extended `ParsedProblemDetails` and `ApiError` (`src/core/http/`) with a generic `extensions: Readonly<Record<string, unknown>>` map preserving all non-standard top-level ProblemDetails fields (such as `issues` from `InvalidCartException`).
+    - Kept `core/http` completely unaware of order schemas by placing `parseOrderValidationIssues()` inside `src/features/orders/model/order-issues.ts` with safe runtime narrowing and fallback to `toUserMessage()` on malformed payloads.
+
+26. **Page-Level Cart Summary Synchronization for Checkout**
+    - Because `eslint.config.js` forbids cross-feature imports from `features/orders/` into `features/cart/`, `src/pages/checkout/main.tsx` imports `refreshCartSummary` from `@/features/cart/summary` (already allow-listed for page entries) and passes it to `CheckoutView` via the `onCartUpdated` callback prop.

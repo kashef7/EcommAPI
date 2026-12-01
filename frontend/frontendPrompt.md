@@ -12,7 +12,7 @@ Before writing code, produce a short implementation plan. Then execute it in the
 
 1. No emojis anywhere: not in code, UI text, comments, docs, commit messages, or tests.
 2. No gradients anywhere. No `linear-gradient`, `radial-gradient`, `conic-gradient`, no gradient SVG fills, no gradient images. Skeleton loading uses an opacity pulse, not a shimmer gradient.
-3. Only build features that already exist in the backend (section 3). There are no orders, payments, checkout, wishlists, reviews, addresses, coupons, or user roles management. Do not add placeholder UI for features that do not exist (no "Checkout coming soon", no fake footer links, no newsletter box).
+3. Only build features that already exist in the backend (section 3). Payments, wishlists, reviews, saved address books, coupons, order history, and user roles management remain unimplemented in the backend. Do not add placeholder UI for features that do not exist (no payment forms or fake payment status, no fake footer links, no newsletter box).
 4. Multi-page application, not a single-page application. Each page is its own HTML file. Do not use a client-side router. Navigation between pages is real browser navigation.
 5. No hardcoded API URLs, names, currency, or tunables in source. Everything configurable comes from environment variables read in one module (section 5).
 6. Never store the refresh token anywhere in JavaScript. Never use `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or inline event-handler attributes.
@@ -43,7 +43,7 @@ Currency: all prices are formatted with `Intl.NumberFormat` using `VITE_LOCALE` 
 
 ## 3. Backend contract (source of truth)
 
-Read these backend files first and confirm the contract below against them before coding: `Ecomm.API/Program.cs`, every file in `Ecomm.API/Controllers/`, `Ecomm.API/Middleware/GlobalExceptionHandler.cs`, every DTO in `Ecomm.Application/DTOs/`, `Ecomm.Application/Common/PagedResult.cs`, `Ecomm.Infrastructure/Services/Implementation/TokenService.cs`. Record any mismatch in `docs/backend-notes.md`.
+Read these backend files first and confirm the contract below against them before coding: `Ecomm.API/Program.cs`, every file in `Ecomm.API/Controllers/`, `Ecomm.API/Middleware/GlobalExceptionHandler.cs`, every DTO in `Ecomm.Application/Dtos/`, `Ecomm.Application/Common/PagedResult.cs`, `Ecomm.Infrastructure/Services/Implementation/TokenService.cs`. Record any mismatch in `docs/backend-notes.md`.
 
 General: base path `/api`. JSON is camelCase. Dates are ISO 8601 strings. IDs are GUID strings.
 
@@ -102,7 +102,11 @@ Cart (all require a bearer token; one cart per user, created automatically):
 - `DELETE /api/cart/items/{variantId}` returns 204. `DELETE /api/cart` clears the cart, 204.
 - `POST /api/cart/validate` (no body) returns `{ isValid, items: [{ variantId, productName, variantLabel, issueTypes: string[], messages: string[], oldPrice?, newPrice?, availableQuantity? }] }` (a duplicate `issues` field also exists; use `items`). Issue types: `Unavailable` (item was removed from the cart by this call), `OutOfStock`, `InsufficientStock` (quantity is NOT changed), `PriceChanged` (the stored price snapshot is overwritten by this call, so the change is reported only ONCE; show it from this response, never expect the next call to repeat it). An item can have `PriceChanged` together with a stock issue. This call modifies data despite being a POST. After calling it, refetch `GET /api/cart`.
 
-Not available in the backend (do not build UI for them): orders, checkout, payments, addresses, product reviews, tag management, listing deleted products, per-variant images, absolute stock setting, reordering of options or values.
+Orders (all require a bearer token):
+- `POST /api/orders/preview` body `{ address (required, max 200) }` returns 200 `{ address, items: [{ productName, variantLabel, imageUrl (nullable), unitPrice, quantity, lineTotal }], totalPrice }`. Read-only: does not create an Order, decrease stock, or mutate the cart. Returns 400 `"Cart Is Empty"` when the cart is empty.
+- `POST /api/orders` body `{ address (required, max 200) }` validates the cart, creates an Order in `Placed` status, decreases stock, clears the cart, and returns 200 `{ orderId, address }`. Returns 400 `"Cart Is Empty"` if empty, or 409 `"Invalid Cart"` with a top-level `issues` ProblemDetails extension array when cart validation fails. Payments remain unimplemented.
+
+Not available in the backend (do not build UI for them): payments, order history/management, saved address books, product reviews, wishlists, coupons, tag management, listing deleted products, per-variant images, absolute stock setting, reordering of options or values.
 
 Known backend quirks to document in `docs/backend-notes.md` and design around:
 1. No CORS is configured on the API. Use the Vite dev proxy (section 5) so the browser sees one origin. For production the app and API must be same-origin (reverse proxy or host rewrite). Document this and the cookie caveat (the cookie is currently `Secure=false` and `SameSite=Strict`, which must be revisited for HTTPS deployment).
@@ -346,7 +350,7 @@ Icon mapping (Lucide; verify the exact export names in the installed version; if
 ### 11.3 Cart (`cart.html`) - authenticated
 - Title "Your cart". Item rows: image, product name (links to the product), variant label (muted), unit price, `QuantityStepper`, line total, "Remove" icon button with an accessible name. Quantity changes are debounced 400ms, optimistic, and rolled back on error.
 - Summary panel: total price. On desktop it is a sticky column on the right; on mobile it becomes a bar at the bottom of the screen.
-- Buttons: "Review cart" (calls `POST /api/cart/validate`) and "Clear cart" (confirm dialog). There is no checkout button.
+- Buttons: "Proceed to checkout" (links to `checkout.html` when the cart has items), "Review cart" (calls `POST /api/cart/validate`), and "Clear cart" (confirm dialog).
 - Review results (render inline per affected row, plus a summary banner):
     - `isValid` true: success banner "Your cart is up to date."
     - `Unavailable`: banner row "{name} ({label}) is no longer available and was removed."
@@ -369,6 +373,12 @@ Icon mapping (Lucide; verify the exact export names in the installed version; if
 - "Change password" form: current password, new password, confirm new password (client-side match), success toast and the fields cleared.
 - "Sign out" button (not confirmed).
 - No avatar, no preferences, no other settings.
+
+### 11.6 Checkout and Order Preview (`checkout.html`) - authenticated
+- Stage A (Address & Preview): heading, short verification note, delivery address field (`required`, max 200 chars), and `"Preview order"` button calling `POST /api/orders/preview` (strictly read-only; do not call `POST /api/cart/validate`).
+- Stage B (Preview & Confirm): displays the submitted delivery address, items (image via `ImageWithFallback`, product name, variant label when present, unit price, quantity, line total), and formatted total price, with `"Edit address"` and `"Place order"` actions. Modifying the address invalidates any existing preview and requires a fresh preview.
+- Placement & Confirmation: `"Place order"` calls `POST /api/orders`, prevents duplicate submission, refreshes the shared cart summary on success, and displays the confirmation with Order ID, delivery address, `"Placed"` status, and `"Continue shopping"`. Payments remain unimplemented.
+- Failures: structured `409 Invalid Cart` `issues` are rendered in a `Banner` listing each affected product cleanly (no empty parentheses) with a `"Return to cart"` action while preserving the address, preview, and cart. Empty carts render an empty state with `"Continue shopping"`.
 
 ---
 
@@ -424,6 +434,7 @@ Vitest unit tests (required):
 - Combination generation for the admin editor (cartesian product, preserving prices, count guard).
 - Money formatting; ProblemDetails field-path mapping (`Variants[0].Price` to row 0).
 - Logger redaction.
+- ProblemDetails extension parsing (`issues`), malformed issue payload fallback, order preview/create API wrappers, and checkout flow (address validation, preview invalidation on address edit, double-submit prevention, cart summary sync, and structured issue banner rendering).
   Component tests for `FormField`, `Dialog` focus return, `QuantityStepper`, and `ConfirmDialog` default focus.
   Also write `docs/qa-checklist.md`: a manual test script covering every page and flow (signup, login, logout, expiry and refresh, add to cart, quantity change, review cart with each issue type, profile updates, admin create, edit, stock adjust, add option with existing variants, delete option conflict, delete category conflict), at each breakpoint, with keyboard only, and with reduced motion.
 
@@ -458,6 +469,8 @@ Vitest unit tests (required):
 6. Cart and review flow, header cart count. Verify each validate issue type manually.
 7. Admin: categories, products list, editor (create, then edit sections). Verify against the API, including each 409 case.
 8. Hardening: accessibility pass, responsive pass at all widths, reduced motion, view transitions, prefetch, performance report, `npm audit`, docs, cleanup.
+9. Light/Dark Theme System & Coastal Editorial Refreshes (9, 9B, 9C).
+10. Order Preview, Checkout and Order Placement (`checkout.html`, `src/features/orders/`, ProblemDetails extensions, cart-to-checkout flow). Verify Build -> Gate 1 -> Review -> Gate 2.
 
 Final self-audit (do these and fix anything found):
 - Search the whole `frontend/` folder (excluding `node_modules` and `dist`) for: `gradient`, any emoji (Unicode ranges for pictographs and dingbats), `localStorage` (only the `rm.hasSession` hint is allowed), `innerHTML`, `dangerouslySetInnerHTML`, `http://` or `https://localhost` outside config and docs, `console.` outside the logger, `any` types.

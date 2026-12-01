@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.Services.Abstraction;
@@ -23,7 +23,7 @@ public class SignUpUserUseCase : ISignUpUserUseCase
         _logger = logger;
     }
 
-    public async Task<AuthUserDTO> ExecuteAsync(SignUpUserDTO user)
+    public async Task<AuthUserDto> ExecuteAsync(SignUpUserDto user)
     {
         var normalizedEmail = user.Email.Trim().ToLowerInvariant();
         if (await _userRepo.GetUserByEmailAsync(normalizedEmail) != null)
@@ -44,6 +44,6 @@ public class SignUpUserUseCase : ISignUpUserUseCase
         newUser.UpdateRefreshToken(refreshTokenHash, refreshTokenExpiresAt);
         await _userRepo.SaveChangesAsync();
         _logger.LogInformation("User {UserId} created successfully", newUser.Id);
-        return new AuthUserDTO(newUser.Name, newUser.Email, refreshTokenRaw, accessToken, expiresIn, refreshTokenExpiresAt);
+        return new AuthUserDto(newUser.Name, newUser.Email, refreshTokenRaw, accessToken, expiresIn, refreshTokenExpiresAt);
     }
 }

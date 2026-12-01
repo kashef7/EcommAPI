@@ -9,6 +9,9 @@ export const routes = {
   cart(): string {
     return '/cart.html';
   },
+  checkout(): string {
+    return '/checkout.html';
+  },
   login(next?: string): string {
     return next ? `/login.html?next=${encodeURIComponent(next)}` : '/login.html';
   },

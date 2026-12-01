@@ -49,17 +49,17 @@ Admin privilege comes from the `"Admin"` role claim inside the JWT access token,
 
 ## npm Scripts
 
-| Script         | Command                                                              | Purpose                                                                                         |
-| :------------- | :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| `dev`          | `vite`                                                               | Start Vite MPA dev server with `/api` proxy                                                     |
-| `build`        | `vite build`                                                         | Build all 9 HTML pages, hashed assets, font preloads, and production CSP meta tags into `dist/` |
-| `preview`      | `vite preview`                                                       | Serve the production `dist/` build locally                                                      |
-| `typecheck`    | `tsc --noEmit && tsc -p tsconfig.node.json --noEmit`                 | Run strict TypeScript checking across browser and Node config files                             |
-| `lint`         | `eslint .`                                                           | Run ESLint (`typescript-eslint`, `jsx-a11y`, and architectural layer boundaries)                |
-| `test`         | `vitest run`                                                         | Run all Vitest unit and `@testing-library/preact` component tests                               |
-| `format`       | `prettier --write .`                                                 | Format files with Prettier                                                                      |
-| `format:check` | `prettier --check .`                                                 | Verify formatting without modifying files                                                       |
-| `check`        | `npm run typecheck && npm run lint && npm run test && npm run build` | Run full verification and production build                                                      |
+| Script         | Command                                                              | Purpose                                                                                          |
+| :------------- | :------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| `dev`          | `vite`                                                               | Start Vite MPA dev server with `/api` proxy                                                      |
+| `build`        | `vite build`                                                         | Build all 10 HTML pages, hashed assets, font preloads, and production CSP meta tags into `dist/` |
+| `preview`      | `vite preview`                                                       | Serve the production `dist/` build locally                                                       |
+| `typecheck`    | `tsc --noEmit && tsc -p tsconfig.node.json --noEmit`                 | Run strict TypeScript checking across browser and Node config files                              |
+| `lint`         | `eslint .`                                                           | Run ESLint (`typescript-eslint`, `jsx-a11y`, and architectural layer boundaries)                 |
+| `test`         | `vitest run`                                                         | Run all Vitest unit and `@testing-library/preact` component tests                                |
+| `format`       | `prettier --write .`                                                 | Format files with Prettier                                                                       |
+| `format:check` | `prettier --check .`                                                 | Verify formatting without modifying files                                                        |
+| `check`        | `npm run typecheck && npm run lint && npm run test && npm run build` | Run full verification and production build                                                       |
 
 ## Environment Variables
 
@@ -85,7 +85,8 @@ All client variables are read once and validated at startup in `src/config/env.t
 frontend/
   index.html                  # Public catalog storefront
   product.html                # Product detail & variant selection (?id=<guid>)
-  cart.html                   # Authenticated shopping cart & review flow
+  cart.html                   # Authenticated shopping cart, review flow & proceed to checkout
+  checkout.html               # Authenticated order preview & order placement flow
   login.html                  # Sign in (?next= sanitized relative path)
   signup.html                 # Create account
   profile.html                # Authenticated user email & password management
@@ -102,7 +103,7 @@ frontend/
     app/                      # mountPage(), ErrorBoundary, global wiring
     config/                   # env.ts (single reader of import.meta.env)
     core/                     # auth, data (useResource/useMutation), format, http, logging, navigation, storage, theme, validation
-    features/                 # auth, catalog, product, cart, profile, admin/{categories,products,options,variants}
+    features/                 # auth, catalog, product, cart, orders, profile, admin/{categories,products,options,variants}
     layouts/                  # SiteShell (header, mobile menu, footer) & AdminShell (admin guard & secondary nav)
     pages/                    # Tiny HTML entry points wiring layout + feature component
     styles/                   # CSS layers: reset, tokens, fonts, base, motion, utilities

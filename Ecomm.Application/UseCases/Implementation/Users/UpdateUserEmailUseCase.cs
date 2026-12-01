@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Users;
@@ -17,7 +17,7 @@ public class UpdateUserEmailUseCase : IUpdateUserEmailUseCase
         _logger = logger;
     }
 
-    public async Task ExecuteAsync(Guid id, UpdateUserEmailDTO dto)
+    public async Task ExecuteAsync(Guid id, UpdateUserEmailDto dto)
     {
         var user = await _userRepo.GetUserByIdAsync(id);
         if (user == null)

@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 
 namespace Ecomm.Application.UseCases.Abstraction.Products;
 
 public interface IRenameProductOptionUseCase
 {
-    Task<GetProductDetailDTO> ExecuteAsync(Guid productId, Guid optionId, RenameProductOptionDTO dto);
+    Task<GetProductDetailDto> ExecuteAsync(Guid productId, Guid optionId, RenameProductOptionDto dto);
 }

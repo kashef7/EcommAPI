@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 
 namespace Ecomm.Application.UseCases.Abstraction.Users;
 
 public interface ISignUpUserUseCase
 {
-    Task<AuthUserDTO> ExecuteAsync(SignUpUserDTO user);
+    Task<AuthUserDto> ExecuteAsync(SignUpUserDto user);
 }

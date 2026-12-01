@@ -46,7 +46,7 @@ public class Order
         int quantity,
         string? productName = null,
         string? variantLabel = null,
-        string? imageUrl = null)
+        string? imageUrl = null) 
     {
         if (Status != OrderStatus.Placed)
             throw new DomainException("Items can only be added to an order while in Placed status.");
@@ -92,7 +92,7 @@ public class Order
         Address = address;
         UpdatedAt = DateTime.UtcNow;
     }
-
+    
     public void StartProgress()
     {
         EnsureTransitionAllowed(OrderStatus.InProgress);
@@ -130,6 +130,7 @@ public class Order
         CancelReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         UpdatedAt = DateTime.UtcNow;
     }
+    
 
     private void EnsureTransitionAllowed(OrderStatus newStatus)
     {
@@ -162,4 +163,6 @@ public class Order
     {
         Total = _items.Sum(i => i.Quantity * i.UnitPrice);
     }
+    
+    
 }

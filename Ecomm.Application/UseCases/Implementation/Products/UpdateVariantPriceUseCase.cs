@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Products;
@@ -17,7 +17,7 @@ public class UpdateVariantPriceUseCase : IUpdateVariantPriceUseCase
         _logger = logger;
     }
 
-    public async Task ExecuteAsync(Guid productId, Guid variantId, UpdateVariantPriceDTO dto)
+    public async Task ExecuteAsync(Guid productId, Guid variantId, UpdateVariantPriceDto dto)
     {
         var variant = await _productRepo.GetVariantByIdAsync(variantId);
         if (variant == null || variant.ProductId != productId)

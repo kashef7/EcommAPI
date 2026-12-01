@@ -1,11 +1,14 @@
-import type { FieldErrors } from './api-error';
+import type { FieldErrors, ProblemExtensions } from './api-error';
 
 export interface ParsedProblemDetails {
   readonly status: number;
   readonly title: string;
   readonly detail: string;
   readonly fieldErrors: FieldErrors;
+  readonly extensions: ProblemExtensions;
 }
+
+const STANDARD_PROBLEM_KEYS = new Set(['type', 'title', 'status', 'detail', 'instance', 'errors']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -18,6 +21,7 @@ export function parseProblemDetails(raw: unknown, fallbackStatus: number): Parse
       title: '',
       detail: '',
       fieldErrors: {},
+      extensions: {},
     };
   }
 
@@ -42,11 +46,19 @@ export function parseProblemDetails(raw: unknown, fallbackStatus: number): Parse
     }
   }
 
+  const extensionsOut: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!STANDARD_PROBLEM_KEYS.has(key)) {
+      extensionsOut[key] = value;
+    }
+  }
+
   return {
     status,
     title,
     detail,
     fieldErrors: errorsOut,
+    extensions: extensionsOut,
   };
 }
 

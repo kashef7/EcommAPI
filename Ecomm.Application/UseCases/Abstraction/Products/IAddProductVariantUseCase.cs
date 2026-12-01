@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 
 namespace Ecomm.Application.UseCases.Abstraction.Products;
 
 public interface IAddProductVariantUseCase
 {
-    Task<GetProductDetailDTO> ExecuteAsync(Guid productId, AddProductVariantDTO dto);
+    Task<GetProductDetailDto> ExecuteAsync(Guid productId, AddProductVariantDto dto);
 }

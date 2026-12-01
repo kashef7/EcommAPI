@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Products;
@@ -17,7 +17,7 @@ public class GetProductByIdUseCase : IGetProductByIdUseCase
         _logger = logger;
     }
 
-    public async Task<GetProductDetailDTO> ExecuteAsync(Guid productId)
+    public async Task<GetProductDetailDto> ExecuteAsync(Guid productId)
     {
         var product = await _productRepo.GetByIdWithDetailsAsync(productId);
         if (product == null)
@@ -25,20 +25,20 @@ public class GetProductByIdUseCase : IGetProductByIdUseCase
             throw new ProductNotFoundException();
         }
 
-        var categoryDto = new CategoryReferenceDTO(product.Category.Id, product.Category.Name);
+        var categoryDto = new CategoryReferenceDto(product.Category.Id, product.Category.Name);
         var tags = product.ProductTags.Select(pt => pt.Tag.Name).ToList();
         var images = product.Images
             .OrderBy(i => i.SortOrder)
-            .Select(i => new ProductImageDetailDTO(i.Url, i.SortOrder))
+            .Select(i => new ProductImageDetailDto(i.Url, i.SortOrder))
             .ToList();
 
         var options = product.Options
             .OrderBy(o => o.SortOrder)
-            .Select(o => new ProductOptionDetailDTO(
+            .Select(o => new ProductOptionDetailDto(
                 o.Id,
                 o.Name,
                 o.Values.OrderBy(v => v.SortOrder)
-                    .Select(v => new ProductOptionValueDetailDTO(v.Id, v.Value))
+                    .Select(v => new ProductOptionValueDetailDto(v.Id, v.Value))
                     .ToList()))
             .ToList();
 
@@ -54,11 +54,11 @@ public class GetProductByIdUseCase : IGetProductByIdUseCase
                     .ThenBy(ov => ov.OptionValue.SortOrder)
                     .ToDictionary(ov => ov.OptionValue.Option.Name, ov => ov.OptionValue.Value);
 
-                return new ProductVariantDetailDTO(v.Id, v.Price, v.StockQuantity, optionValuesMap);
+                return new ProductVariantDetailDto(v.Id, v.Price, v.StockQuantity, optionValuesMap);
             })
             .ToList();
 
-        return new GetProductDetailDTO(
+        return new GetProductDetailDto(
             product.Id,
             product.Name,
             product.Description,

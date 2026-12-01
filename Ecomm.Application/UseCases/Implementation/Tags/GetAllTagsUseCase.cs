@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Tags;
+using Ecomm.Application.Dtos.Tags;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Tags;
 using Microsoft.Extensions.Logging;
@@ -16,11 +16,11 @@ public class GetAllTagsUseCase : IGetAllTagsUseCase
         _logger = logger;
     }
 
-    public async Task<IReadOnlyList<TagDTO>> ExecuteAsync()
+    public async Task<IReadOnlyList<TagDto>> ExecuteAsync()
     {
         var tags = await _tagRepo.GetAllAsync();
         return tags
-            .Select(t => new TagDTO(t.Id, t.Name, t.CreatedAt))
+            .Select(t => new TagDto(t.Id, t.Name, t.CreatedAt))
             .ToList();
     }
 }

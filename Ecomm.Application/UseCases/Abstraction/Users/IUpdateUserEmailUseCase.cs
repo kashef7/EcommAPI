@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 
 namespace Ecomm.Application.UseCases.Abstraction.Users;
 
 public interface IUpdateUserEmailUseCase
 {
-    Task ExecuteAsync(Guid id, UpdateUserEmailDTO dto);
+    Task ExecuteAsync(Guid id, UpdateUserEmailDto dto);
 }

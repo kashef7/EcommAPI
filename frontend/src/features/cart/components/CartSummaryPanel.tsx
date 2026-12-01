@@ -1,7 +1,8 @@
 import { formatMoney } from '@/core/format/money';
-import { Button } from '@/ui/Button/Button';
+import { routes } from '@/core/navigation/routes';
+import { Button, buttonClassNames } from '@/ui/Button/Button';
 import { Icon } from '@/ui/Icon/Icon';
-import { ClipboardCheck, Trash2 } from '@/ui/Icon/icons';
+import { ArrowRight, ClipboardCheck, Trash2 } from '@/ui/Icon/icons';
 import { Price } from '@/ui/Price/Price';
 import { CART_COPY } from '../copy';
 import styles from './CartSummaryPanel.module.css';
@@ -42,12 +43,22 @@ export function CartSummaryPanel({
         </div>
 
         <div class={styles.actions}>
+          {itemCount > 0 ? (
+            <a
+              href={routes.checkout()}
+              class={`${buttonClassNames({ variant: 'primary', size: 'lg' })} ${styles.checkoutLink} ${styles.primaryAction ?? ''}`}
+            >
+              <span>{CART_COPY.summary.checkoutButton}</span>
+              <Icon icon={ArrowRight} size={16} />
+            </a>
+          ) : null}
+
           <Button
-            variant="primary"
+            variant="secondary"
             size="lg"
             loading={reviewing}
             leadingIcon={<Icon icon={ClipboardCheck} size={16} />}
-            {...(styles.primaryAction ? { class: styles.primaryAction } : {})}
+            {...(styles.secondaryAction ? { class: styles.secondaryAction } : {})}
             onClick={onReview}
           >
             {reviewing ? CART_COPY.summary.reviewingButton : CART_COPY.summary.reviewButton}

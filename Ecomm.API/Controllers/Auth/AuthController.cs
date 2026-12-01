@@ -1,6 +1,6 @@
 using Ecomm.API.Controllers.Users;
 using Ecomm.API.Extensions;
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 using Ecomm.Application.UseCases.Abstraction.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,7 +29,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("signup")]
-    public async Task<IActionResult> SignUp(SignUpUserDTO user)
+    public async Task<IActionResult> SignUp(SignUpUserDto user)
     {
         var result = await _signUpUserUseCase.ExecuteAsync(user);
         SetRefreshTokenCookie(result.RefreshToken, result.RefreshTokenExpiresAt);
@@ -43,7 +43,7 @@ public class AuthController : ControllerBase
     }
     
     [HttpPost("login")]
-    public async Task<IActionResult> Login(LoginUserDTO user)
+    public async Task<IActionResult> Login(LoginUserDto user)
     {
         var result = await _loginUserUseCase.ExecuteAsync(user);
         SetRefreshTokenCookie(result.RefreshToken, result.RefreshTokenExpiresAt);

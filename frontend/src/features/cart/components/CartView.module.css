@@ -1,6 +1,6 @@
 @layer components {
   .page {
-    padding-block: var(--space-6) 156px;
+    padding-block: var(--space-6) 224px;
     display: flex;
     flex-direction: column;
     gap: var(--space-6);

@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Carts;
+using Ecomm.Application.Dtos.Carts;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Carts;
 using Microsoft.Extensions.Logging;
@@ -16,7 +16,7 @@ public class GetCartItemsUseCase : IGetCartItemsUseCase
         _logger = logger;
     }
 
-    public async Task<GetCartItemsDTO> ExecuteAsync(Guid userId)
+    public async Task<GetCartItemsDto> ExecuteAsync(Guid userId)
     {
         return await _cartRepo.GetCartDisplayAsync(userId);
     }

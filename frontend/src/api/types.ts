@@ -191,3 +191,27 @@ export interface CartValidationResult {
   readonly isValid: boolean;
   readonly items: readonly CartValidationIssue[];
 }
+
+export interface CreateOrderRequest {
+  readonly address: string;
+}
+
+export interface OrderPreviewItem {
+  readonly productName: string;
+  readonly variantLabel: string;
+  readonly imageUrl: string | null;
+  readonly unitPrice: number;
+  readonly quantity: number;
+  readonly lineTotal: number;
+}
+
+export interface OrderPreview {
+  readonly address: string;
+  readonly items: readonly OrderPreviewItem[];
+  readonly totalPrice: number;
+}
+
+export interface CreatedOrderResponse {
+  readonly orderId: string;
+  readonly address: string;
+}

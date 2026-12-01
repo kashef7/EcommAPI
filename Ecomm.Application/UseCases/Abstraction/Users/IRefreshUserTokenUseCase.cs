@@ -1,8 +1,8 @@
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 
 namespace Ecomm.Application.UseCases.Abstraction.Users;
 
 public interface IRefreshUserTokenUseCase
 {
-    Task<AuthUserDTO> ExecuteAsync(string refreshToken);
+    Task<AuthUserDto> ExecuteAsync(string refreshToken);
 }

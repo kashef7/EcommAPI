@@ -35,7 +35,7 @@ Verify each page in the flow below across all five breakpoints:
 - [ ] **Zero-flash MPA navigation & reload:** Set Dark Mode, hard-reload (`Ctrl+Shift+R`), and navigate across Catalog -> Product -> Cart -> Profile -> Admin -> Auth. Confirm zero white background flash before external CSS loads and verify `<meta name="theme-color">` matches `--color-chrome-bg` (`#194350`).
 - [ ] **Account skeleton on Deep Petrol header:** Throttle network or reload while `sessionState === 'unknown'` and verify the header account `Skeleton` renders as a muted petrol block rather than a bright light-mode rectangle.
 - [ ] **Cross-tab theme sync:** Open Tab A and Tab B; toggle theme in Tab A -> Tab B switches immediately via the `storage` event without reloading.
-- [ ] **Production CSP check (`npm run preview`):** Verify zero CSP console violations on all 9 production routes (inline `<script>` and inline `<style>` allowed strictly by SHA-256 hash).
+- [ ] **Production CSP check (`npm run preview`):** Verify zero CSP console violations on all 10 production routes (inline `<script>` and inline `<style>` allowed strictly by SHA-256 hash).
 - [ ] **WCAG contrast & readability:** Verify text, muted labels, placeholders, links, primary/secondary/quiet/danger buttons, badges, banners, dialogs, menus, toasts, and table hover rows remain clearly legible and distinct in both Light and Dark themes.
 
 ## Multi-Page Navigation & Performance
@@ -130,3 +130,28 @@ Verify each page in the flow below across all five breakpoints:
    - [ ] Option & value inline renames, `"Add value"`, `"Add option"` (`Value for existing variants` required & cleared if its value chip is removed), and delete conflicts (`409` banner) work and keep Details unsaved drafts intact while preserving scroll position on refetch.
    - [ ] Variant inline price Save (`PATCH` price), relative stock adjustment (`Add` / `Remove` positive integer delta + `409 Insufficient Stock`), `"Add variant"` duplicate prevention, and last-variant disabled delete explanation all behave as specified.
    - [ ] Danger zone `"Delete product"` opens `ConfirmDialog` naming the product, bypasses `beforeunload`, deletes the product, and returns to `admin/index.html`.
+
+## 6. Checkout & Order Placement (`checkout.html`)
+
+1. **Access & Empty Cart**:
+   - [ ] Visiting `/checkout.html` while signed out redirects to `/login.html?next=%2Fcheckout.html` and returns after sign-in.
+   - [ ] Visiting `/checkout.html` with an empty cart displays `"Your cart is empty"` (`h1`) and `"Continue shopping"` link to `/index.html`.
+   - [ ] From `/cart.html` with items in cart, `"Proceed to checkout"` navigates to `/checkout.html`; when cart is empty, `"Proceed to checkout"` is not shown.
+2. **Address Entry & Read-Only Preview**:
+   - [ ] Submitting an empty or whitespace-only address blocks submission client-side, focuses the address input, and displays `"Delivery address is required."`.
+   - [ ] Input enforces `maxLength=200` and live character counter updates (`N / 200 characters`).
+   - [ ] Valid address submits `POST /api/orders/preview` with button loading state, displays the submitted delivery address, each item (image or fallback, product name, variant label when present, unit price, quantity, line total), and overall formatted total.
+   - [ ] Verify in DevTools Network that `POST /api/cart/validate` is NOT called during preview and cart badge / stock remain unchanged.
+   - [ ] Clicking `"Edit address"` returns to the address form with the entered address preserved, invalidates the preview, and requires clicking `"Preview order"` again before placing an order.
+3. **Order Placement & Success**:
+   - [ ] Clicking `"Place order"` shows `"Placing order..."` loading state, prevents duplicate clicks, calls `POST /api/orders` once, and displays `"Order placed"` confirmation with `Order ID`, delivery address, `"Placed"` status, and `"Continue shopping"`.
+   - [ ] Header cart badge updates immediately to `0` (hidden) after successful order placement; confirmation state remains safe against duplicate submission.
+4. **Validation Issues & Failure Handling**:
+   - [ ] `Unavailable`: deleting a variant/product before clicking `"Place order"` renders `"Your order needs attention"` banner showing the product (without empty `()` if no variant label) and `"This item is no longer available."` plus `"Return to cart"`.
+   - [ ] `OutOfStock`: reducing stock to `0` before `"Place order"` renders `"This item is currently out of stock."`.
+   - [ ] `InsufficientStock`: lowering stock below requested quantity renders `"Only {available} available, but you requested {requested}."` with `"Return to cart"`.
+   - [ ] `PriceChanged`: changing variant price before `"Place order"` renders `"Price changed from {oldPrice} to {newPrice}."` with `"Return to cart"`.
+   - [ ] Network failure / `500` / malformed `issues` payload falls back calmly to a readable error banner without crashing, and preserves the entered address, active preview, and cart contents.
+5. **Responsive & Accessibility (`checkout.html`)**:
+   - [ ] Verify at `320px`, `375px`, `768px`, `1024px`, and `1440px`: zero horizontal overflow, readable summary and item rows, sticky summary column on `>= 768px`, and clean Light/Dark theme contrast.
+   - [ ] Keyboard-only operation (`Tab`, `Enter` to submit address, focus return to address input on `"Edit address"` and validation failure, visible `:focus-visible` ring).

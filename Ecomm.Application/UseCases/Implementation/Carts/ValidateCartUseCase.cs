@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Carts;
+using Ecomm.Application.Dtos.Carts;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Carts;
 using Ecomm.Domain.Entities.Products;
@@ -19,15 +19,15 @@ public class ValidateCartUseCase : IValidateCartUseCase
         _logger = logger;
     }
 
-    public async Task<CartValidationResultDTO> ExecuteAsync(Guid userId)
+    public async Task<CartValidationResultDto> ExecuteAsync(Guid userId)
     {
         var cart = await _cartRepo.GetCartForValidationAsync(userId);
         if (cart == null || cart.Items.Count == 0)
         {
-            return new CartValidationResultDTO(true, []);
+            return new CartValidationResultDto(true, []);
         }
 
-        var issueItems = new List<CartItemValidationIssueDTO>();
+        var issueItems = new List<CartItemValidationIssueDto>();
         var itemsToRemove = new List<Guid>();
         var hasChangesToSave = false;
 
@@ -47,7 +47,7 @@ public class ValidateCartUseCase : IValidateCartUseCase
                 itemsToRemove.Add(item.VariantId);
                 hasChangesToSave = true;
 
-                issueItems.Add(new CartItemValidationIssueDTO(
+                issueItems.Add(new CartItemValidationIssueDto(
                     item.VariantId,
                     productName,
                     variantLabel,
@@ -92,7 +92,7 @@ public class ValidateCartUseCase : IValidateCartUseCase
 
             if (itemIssueTypes.Count > 0)
             {
-                issueItems.Add(new CartItemValidationIssueDTO(
+                issueItems.Add(new CartItemValidationIssueDto(
                     item.VariantId,
                     productName,
                     variantLabel,
@@ -118,7 +118,7 @@ public class ValidateCartUseCase : IValidateCartUseCase
         _logger.LogInformation("Cart validation completed for user {UserId}: IsValid={IsValid}, IssuesCount={IssuesCount}",
             userId, isValid, issueItems.Count);
 
-        return new CartValidationResultDTO(isValid, issueItems);
+        return new CartValidationResultDto(isValid, issueItems);
     }
 
     private static string BuildVariantLabel(ProductVariant? variant)

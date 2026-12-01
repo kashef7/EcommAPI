@@ -47,7 +47,15 @@
   }
 
   .primaryAction {
-    flex: 1 1 150px;
+    flex: 1 1 180px;
+  }
+
+  .secondaryAction {
+    flex: 1 1 140px;
+  }
+
+  .checkoutLink {
+    text-decoration: none;
   }
 
   @media (min-width: 768px) {
@@ -88,7 +96,8 @@
       padding-top: var(--space-2);
     }
 
-    .primaryAction {
+    .primaryAction,
+    .secondaryAction {
       flex: none;
       width: 100%;
     }

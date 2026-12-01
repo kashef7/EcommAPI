@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Categories;
+using Ecomm.Application.Dtos.Categories;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Categories;
@@ -17,7 +17,7 @@ public class UpdateCategoryUseCase : IUpdateCategoryUseCase
         _logger = logger;
     }
 
-    public async Task ExecuteAsync(Guid id, UpdateCategoryDTO dto)
+    public async Task ExecuteAsync(Guid id, UpdateCategoryDto dto)
     {
         var category = await _categoryRepo.GetByIdAsync(id);
         if (category == null)

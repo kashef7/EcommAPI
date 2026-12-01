@@ -1,5 +1,5 @@
 using Ecomm.API.Extensions;
-using Ecomm.Application.DTOs.Users;
+using Ecomm.Application.Dtos.Users;
 using Ecomm.Application.UseCases.Abstraction.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -39,7 +39,7 @@ public class UsersController : ControllerBase
     [Authorize]
     [HttpPatch("updateEmail")]
     [HttpPut("updateEmail")]
-    public async Task<IActionResult> UpdateEmail(UpdateUserEmailDTO user)
+    public async Task<IActionResult> UpdateEmail(UpdateUserEmailDto user)
     {
         if (!User.TryGetUserId(out var userId))
         {
@@ -52,7 +52,7 @@ public class UsersController : ControllerBase
     [Authorize]
     [HttpPatch("updatePassword")]
     [HttpPut("updatePassword")]
-    public async Task<IActionResult> UpdatePassword(UpdateUserPasswordDTO user)
+    public async Task<IActionResult> UpdatePassword(UpdateUserPasswordDto user)
     {
         if (!User.TryGetUserId(out var userId))
         {

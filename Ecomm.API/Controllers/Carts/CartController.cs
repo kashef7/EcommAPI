@@ -1,5 +1,5 @@
 using Ecomm.API.Extensions;
-using Ecomm.Application.DTOs.Carts;
+using Ecomm.Application.Dtos.Carts;
 using Ecomm.Application.UseCases.Abstraction.Carts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -35,7 +35,7 @@ public class CartController : ControllerBase
     }
 
     [HttpPost("items")]
-    public async Task<IActionResult> AddCartItem(AddCartItemDTO addCartItemDto)
+    public async Task<IActionResult> AddCartItem(AddCartItemDto addCartItemDto)
     {
         if (!User.TryGetUserId(out var userId))
         {
@@ -59,7 +59,7 @@ public class CartController : ControllerBase
     }
 
     [HttpPut("items/{variantId:guid}/quantity")] //We should be able to update the variant as well to choose new attributes if possible or the frontend can handle it by removing the old variant and adding the new variant
-    public async Task<IActionResult> UpdateCartItem(Guid variantId, UpdateCartItemQuantityDTO updateCartItemQuantityDto)
+    public async Task<IActionResult> UpdateCartItem(Guid variantId, UpdateCartItemQuantityDto updateCartItemQuantityDto)
     {
         if (!User.TryGetUserId(out var userId))
         {

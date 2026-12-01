@@ -1,4 +1,4 @@
-using Ecomm.Application.DTOs.Products;
+using Ecomm.Application.Dtos.Products;
 using Ecomm.Application.Exceptions;
 using Ecomm.Application.Repositories.Abstraction;
 using Ecomm.Application.UseCases.Abstraction.Products;
@@ -22,7 +22,7 @@ public class AddProductOptionUseCase : IAddProductOptionUseCase
         _logger = logger;
     }
 
-    public async Task<GetProductDetailDTO> ExecuteAsync(Guid productId, AddProductOptionDTO dto)
+    public async Task<GetProductDetailDto> ExecuteAsync(Guid productId, AddProductOptionDto dto)
     {
         var product = await _productRepo.GetByIdForOptionsUpdateAsync(productId)
             ?? throw new ProductNotFoundException();

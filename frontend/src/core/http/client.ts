@@ -264,6 +264,7 @@ export async function apiRequest<T = unknown>(
           title: '',
           detail: '',
           fieldErrors: {},
+          extensions: {},
         };
 
     throw new ApiError({
@@ -272,6 +273,7 @@ export async function apiRequest<T = unknown>(
       title: problem.title,
       detail: problem.detail,
       fieldErrors: problem.fieldErrors,
+      extensions: problem.extensions,
     });
   }
 
