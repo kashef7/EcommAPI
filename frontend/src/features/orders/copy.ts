@@ -59,11 +59,11 @@ export const ORDER_COPY = {
   confirmation: {
     eyebrow: 'Order confirmed',
     title: 'Order placed',
-    message: 'Your order has been received and is now in Placed status.',
+    message: 'Your order has been received and is now in PendingPayment status.',
     orderIdLabel: 'Order ID',
     addressLabel: 'Delivery address',
     statusLabel: 'Status',
-    statusValue: 'Placed',
+    statusValue: 'PendingPayment',
     continueShopping: 'Continue shopping',
     successToast: 'Order placed',
   },

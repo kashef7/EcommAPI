@@ -104,7 +104,7 @@ Cart (all require a bearer token; one cart per user, created automatically):
 
 Orders (all require a bearer token):
 - `POST /api/orders/preview` body `{ address (required, max 200) }` returns 200 `{ address, items: [{ productName, variantLabel, imageUrl (nullable), unitPrice, quantity, lineTotal }], totalPrice }`. Read-only: does not create an Order, decrease stock, or mutate the cart. Returns 400 `"Cart Is Empty"` when the cart is empty.
-- `POST /api/orders` body `{ address (required, max 200) }` validates the cart, creates an Order in `Placed` status, decreases stock, clears the cart, and returns 200 `{ orderId, address }`. Returns 400 `"Cart Is Empty"` if empty, or 409 `"Invalid Cart"` with a top-level `issues` ProblemDetails extension array when cart validation fails. Payments remain unimplemented.
+- `POST /api/orders` body `{ address (required, max 200) }` validates the cart, creates an Order in `PendingPayment` status, decreases stock, clears the cart, and returns 200 `{ orderId, address }`. Returns 400 `"Cart Is Empty"` if empty, or 409 `"Invalid Cart"` with a top-level `issues` ProblemDetails extension array when cart validation fails. Payments remain unimplemented.
 
 Not available in the backend (do not build UI for them): payments, order history/management, saved address books, product reviews, wishlists, coupons, tag management, listing deleted products, per-variant images, absolute stock setting, reordering of options or values.
 
@@ -377,7 +377,7 @@ Icon mapping (Lucide; verify the exact export names in the installed version; if
 ### 11.6 Checkout and Order Preview (`checkout.html`) - authenticated
 - Stage A (Address & Preview): heading, short verification note, delivery address field (`required`, max 200 chars), and `"Preview order"` button calling `POST /api/orders/preview` (strictly read-only; do not call `POST /api/cart/validate`).
 - Stage B (Preview & Confirm): displays the submitted delivery address, items (image via `ImageWithFallback`, product name, variant label when present, unit price, quantity, line total), and formatted total price, with `"Edit address"` and `"Place order"` actions. Modifying the address invalidates any existing preview and requires a fresh preview.
-- Placement & Confirmation: `"Place order"` calls `POST /api/orders`, prevents duplicate submission, refreshes the shared cart summary on success, and displays the confirmation with Order ID, delivery address, `"Placed"` status, and `"Continue shopping"`. Payments remain unimplemented.
+- Placement & Confirmation: `"Place order"` calls `POST /api/orders`, prevents duplicate submission, refreshes the shared cart summary on success, and displays the confirmation with Order ID, delivery address, `"PendingPayment"` status, and `"Continue shopping"`. Payments remain unimplemented.
 - Failures: structured `409 Invalid Cart` `issues` are rendered in a `Banner` listing each affected product cleanly (no empty parentheses) with a `"Return to cart"` action while preserving the address, preview, and cart. Empty carts render an empty state with `"Continue shopping"`.
 
 ---

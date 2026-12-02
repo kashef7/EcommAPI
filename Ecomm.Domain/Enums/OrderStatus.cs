@@ -2,8 +2,9 @@ namespace Ecomm.Domain.Enums;
 
 public enum OrderStatus
 {
-    Placed = 0,
-    Cancelled = 1,
+    PendingPayment = 0,
+    Confirmed = 1,
     InProgress = 2,
-    Delivered = 3
+    Delivered = 3,
+    Cancelled = 4
 }

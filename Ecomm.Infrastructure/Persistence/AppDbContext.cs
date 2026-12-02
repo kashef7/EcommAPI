@@ -4,6 +4,7 @@ using Ecomm.Domain.Entities.Carts;
 using Ecomm.Domain.Entities.Categories;
 using Ecomm.Domain.Entities.OrderItems;
 using Ecomm.Domain.Entities.Orders;
+using Ecomm.Domain.Entities.Payments;
 using Ecomm.Domain.Entities.Products;
 using Ecomm.Domain.Entities.Tags;
 using Ecomm.Domain.Entities.Users;
@@ -27,6 +28,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<VariantOptionValue> VariantOptionValues { get; set; }
     public DbSet<Order>  Orders { get; set; }
     public DbSet<OrderItem> OrderItems { get; set; }
+    public DbSet<Payment> Payments { get; set; }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

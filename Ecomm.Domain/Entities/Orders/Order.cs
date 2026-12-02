@@ -32,7 +32,7 @@ public class Order
 
         UserId = user.Id;
         User = user;
-        Status = OrderStatus.Placed;
+        Status = OrderStatus.PendingPayment;
         Total = 0;
         Address = address;
 
@@ -48,8 +48,8 @@ public class Order
         string? variantLabel = null,
         string? imageUrl = null) 
     {
-        if (Status != OrderStatus.Placed)
-            throw new DomainException("Items can only be added to an order while in Placed status.");
+        if (Status != OrderStatus.PendingPayment)
+            throw new DomainException("Items can only be added to an order while in PendingPayment status.");
 
         if (quantity <= 0)
             throw new DomainException("Quantity must be greater than zero.");
@@ -83,8 +83,8 @@ public class Order
 
     public void UpdateAddress(string address)
     {
-        if (Status != OrderStatus.Placed)
-            throw new DomainException("Order address can only be updated while in Placed status.");
+        if (Status != OrderStatus.PendingPayment)
+            throw new DomainException("Order address can only be updated while in PendingPayment status.");
 
         if (string.IsNullOrWhiteSpace(address))
             throw new DomainException("Order address cannot be empty.");
@@ -92,7 +92,15 @@ public class Order
         Address = address;
         UpdatedAt = DateTime.UtcNow;
     }
-    
+
+    public void Confirm()
+    {
+        EnsureTransitionAllowed(OrderStatus.Confirmed);
+
+        Status = OrderStatus.Confirmed;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void StartProgress()
     {
         EnsureTransitionAllowed(OrderStatus.InProgress);
@@ -136,8 +144,9 @@ public class Order
     {
         var isValid = Status switch
         {
-            OrderStatus.Placed => newStatus is OrderStatus.InProgress or OrderStatus.Cancelled,
-            OrderStatus.InProgress => newStatus is OrderStatus.Cancelled or OrderStatus.Delivered,
+            OrderStatus.PendingPayment => newStatus is OrderStatus.Confirmed or OrderStatus.Cancelled,
+            OrderStatus.Confirmed => newStatus is OrderStatus.InProgress or OrderStatus.Cancelled,
+            OrderStatus.InProgress => newStatus is OrderStatus.Delivered or OrderStatus.Cancelled,
             _ => false
         };
 

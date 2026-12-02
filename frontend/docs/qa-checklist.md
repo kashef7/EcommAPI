@@ -144,7 +144,7 @@ Verify each page in the flow below across all five breakpoints:
    - [ ] Verify in DevTools Network that `POST /api/cart/validate` is NOT called during preview and cart badge / stock remain unchanged.
    - [ ] Clicking `"Edit address"` returns to the address form with the entered address preserved, invalidates the preview, and requires clicking `"Preview order"` again before placing an order.
 3. **Order Placement & Success**:
-   - [ ] Clicking `"Place order"` shows `"Placing order..."` loading state, prevents duplicate clicks, calls `POST /api/orders` once, and displays `"Order placed"` confirmation with `Order ID`, delivery address, `"Placed"` status, and `"Continue shopping"`.
+   - [ ] Clicking `"Place order"` shows `"Placing order..."` loading state, prevents duplicate clicks, calls `POST /api/orders` once, and displays `"Order placed"` confirmation with `Order ID`, delivery address, `"PendingPayment"` status, and `"Continue shopping"`.
    - [ ] Header cart badge updates immediately to `0` (hidden) after successful order placement; confirmation state remains safe against duplicate submission.
 4. **Validation Issues & Failure Handling**:
    - [ ] `Unavailable`: deleting a variant/product before clicking `"Place order"` renders `"Your order needs attention"` banner showing the product (without empty `()` if no variant label) and `"This item is no longer available."` plus `"Return to cart"`.
