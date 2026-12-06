@@ -12,6 +12,13 @@ export const routes = {
   checkout(): string {
     return '/checkout.html';
   },
+  orders(page?: number): string {
+    return page && page > 1 ? `/orders.html?page=${page}` : '/orders.html';
+  },
+  orderDetail(id: string, confirming = false): string {
+    const base = `/order.html?id=${encodeURIComponent(id)}`;
+    return confirming ? `${base}&confirming=1` : base;
+  },
   login(next?: string): string {
     return next ? `/login.html?next=${encodeURIComponent(next)}` : '/login.html';
   },
@@ -21,6 +28,9 @@ export const routes = {
   profile(): string {
     return '/profile.html';
   },
+  adminDashboard(): string {
+    return '/admin/dashboard.html';
+  },
   adminProducts(): string {
     return '/admin/index.html';
   },
@@ -29,6 +39,15 @@ export const routes = {
   },
   adminCategories(): string {
     return '/admin/categories.html';
+  },
+  adminTags(): string {
+    return '/admin/tags.html';
+  },
+  adminOrders(): string {
+    return '/admin/orders.html';
+  },
+  adminOrderDetail(id: string): string {
+    return `/admin/order.html?id=${encodeURIComponent(id)}`;
   },
 } as const;
 

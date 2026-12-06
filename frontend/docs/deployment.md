@@ -19,14 +19,20 @@ dist/
   product.html
   cart.html
   checkout.html
+  orders.html
+  order.html
   login.html
   signup.html
   profile.html
   favicon.svg
   admin/
     index.html
+    dashboard.html
     product.html
     categories.html
+    tags.html
+    orders.html
+    order.html
   assets/
     *.js, *.css, *.woff2
 ```
@@ -95,10 +101,16 @@ shop.example.com {
 
 ## 3. Recommended HTTP Security Headers
 
-`vite.config.ts` injects a production `<meta http-equiv="Content-Security-Policy">` into every built `.html` file containing the exact SHA-256 hashes of both the synchronous inline theme boot `<script>` (`script-src`) and the dual-theme inline FOUC `<style>` (`style-src`):
+For all standard routes, `vite.config.ts` injects a production `<meta http-equiv="Content-Security-Policy">` containing `'self'` plus the exact SHA-256 hashes of both the synchronous inline theme boot `<script>` (`script-src`) and the dual-theme inline FOUC `<style>` (`style-src`):
 
 ```text
 default-src 'self'; script-src 'self' 'sha256-...'; style-src 'self' 'sha256-...'; font-src 'self'; img-src 'self' https: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+```
+
+For `checkout.html` and customer `order.html` only (`admin/order.html` stays on the standard policy), `vite.config.ts` additionally permits Stripe Payment Element origins:
+
+```text
+script-src 'self' https://js.stripe.com 'sha256-...'; connect-src 'self' https://api.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com
 ```
 
 Because HTML `<meta>` CSP ignores directives such as `frame-ancestors`, apply the full security header set at your reverse proxy or CDN:

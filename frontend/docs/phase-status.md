@@ -18,6 +18,8 @@ Specification: `frontend/frontendPrompt.md`.
 - Phase 9B (Coastal Editorial Palette Refresh & Catalog Tightening): Completed (Build & Verification passed)
 - Phase 9C (Dark Mode Surface Separation, Palette Balance & Intro Tightening): Completed (Build & Verification passed)
 - Phase 10 (Order Preview, Checkout and Order Placement): Completed (Build, Independent Review & Verification passed)
+- Phase 11 (Admin Tags & Stripe Checkout Payment): Completed (Gate 1 Build & Gate 2 Review passed)
+- Phase 12 (Customer Orders, Admin Orders & Analytics Dashboard): Completed (Gate 1 Build & Gate 2 Review passed)
 
 ## Step 0 Notes
 
@@ -124,3 +126,14 @@ Specification: `frontend/frontendPrompt.md`.
   - `npm run format`, `npm run check`, `npm run format:check`: Passed (`typecheck`, `eslint` with zero layer/a11y errors, `39` Vitest files / `132` tests passed, `vite build` emitted all `10` production routes including `dist/checkout.html` with `checkout` JS `18.05 kB` / `5.56 kB` gzip and dual SHA-256 CSP hashes).
 - **Remaining Concerns:**
   - Interactive browser QA against a live PostgreSQL-backed `Ecomm.API` instance across `320px`–`1440px`, light/dark themes, and all order failure states (`docs/qa-checklist.md` Section 6) was not executed headlessly in this pass and remains for manual verification.
+
+## Phase 11 & Phase 12 Summary (Admin Tags, Stripe Payment, Customer Orders, Admin Orders, Dashboard — Gate 2 Review Passed)
+
+- **Gate 1 Implementation:**
+  - Added `@stripe/stripe-js` and `@stripe/react-stripe-js` (mapped via `tsconfig.json` `preact/compat` paths), optional `VITE_STRIPE_PUBLISHABLE_KEY` config, and route-scoped Stripe CSP directives in `vite.config.ts`.
+  - Built Admin Tags CRUD (`admin/tags.html`), Stripe Payment Element checkout (`checkout.html`), Customer Orders history and detail with 2s/30s webhook polling + `"Continue payment"` (`orders.html`, `order.html`), Admin Orders list/detail with status transitions and paid-order cancel warning (`admin/orders.html`, `admin/order.html`), and Admin Dashboard analytics (`admin/dashboard.html`).
+- **Gate 2 Independent Review & Fixes Applied:**
+  1. **Tightened Stripe CSP scoping (`vite.config.ts`):** Fixed `allowStripe` path matching so Stripe origins (`js.stripe.com`, `api.stripe.com`, `hooks.stripe.com`) are permitted strictly on `checkout.html` and customer `order.html`, excluding `admin/order.html`.
+  2. **Component modularity & responsive layout hardening:** Split large feature views into focused single-responsibility components under ~150 lines (`OrderDetailContent`, `OrderContinuePaymentCard`, `AdminOrdersFiltersBar`, `AdminOrdersTable`, `AdminOrderDetailBody`, `DashboardRangeControls`, `DashboardBreakdownSection`, `AdminTagRow`), widened `.toolbar` tablet layout (`640px` 2-col -> `1024px` 5-col) so date inputs never clip at `768px`, and wrapped long order GUIDs cleanly at `320px`.
+  3. **Error-handling improvements:** Added `mapFieldErrors(['reason'])` parsing in `AdminCancelOrderDialog` submission hooks for 400 `ValidationProblemDetails`, and surfaced toast feedback when manual `"Refresh status"` fails after polling timeout.
+  4. **Updated docs & verification:** Synced `README.md` and `docs/{architecture,deployment,decisions,backend-notes,qa-checklist,phase-status}.md` across all `16` production routes.

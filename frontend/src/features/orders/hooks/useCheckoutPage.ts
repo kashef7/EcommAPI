@@ -1,14 +1,22 @@
+import type { Stripe } from '@stripe/stripe-js';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getCart } from '@/api/cart.api';
-import { createOrder, previewOrder } from '@/api/orders.api';
+import { createOrder, initiateOrderPayment, previewOrder } from '@/api/orders.api';
 import type { CreatedOrderResponse, OrderPreview } from '@/api/types';
+import { env } from '@/config/env';
 import { usePageAccess } from '@/core/auth/usePageAccess';
 import { useMutation, useResource } from '@/core/data/useResource';
 import { isApiError } from '@/core/http/api-error';
 import { toUserMessage } from '@/core/http/error-messages';
 import { mapFieldErrors } from '@/core/http/problem-details';
+import { routes } from '@/core/navigation/routes';
+import { setFlashToast } from '@/core/storage/safe-storage';
+import { isDarkMode } from '@/core/theme/theme';
+import { ORDER_COPY } from '../copy';
 import { CHECKOUT_FIELD_ORDER, validateCheckoutAddress } from '../model/checkout-validation';
 import { type ParsedOrderValidationIssue, parseOrderValidationIssues } from '../model/order-issues';
+import { isOrderNotPayableError, type PaymentStepPhase } from '../model/payment-state';
+import { getStripeClientPromise } from './stripe-client';
 
 function hasErrorTitle(error: unknown, expectedTitle: string): boolean {
   return (
@@ -32,15 +40,23 @@ export function useCheckoutPage(onCartUpdated?: () => void) {
   const [previewAddress, setPreviewAddress] = useState<string | null>(null);
   const [cartBecameEmpty, setCartBecameEmpty] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<CreatedOrderResponse | null>(null);
+  const [paymentPhase, setPaymentPhase] = useState<PaymentStepPhase>('initiating');
+  const [paymentClientSecret, setPaymentClientSecret] = useState<string | null>(null);
+  const [paymentErrorMessage, setPaymentErrorMessage] = useState<string | null>(null);
+  const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
 
   const addressInputRef = useRef<HTMLInputElement | null>(null);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
   const focusTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  const paymentSeqRef = useRef(0);
   const onCartUpdatedRef = useRef(onCartUpdated);
   onCartUpdatedRef.current = onCartUpdated;
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (focusTimerRef.current !== null) {
         window.clearTimeout(focusTimerRef.current);
       }
@@ -66,6 +82,63 @@ export function useCheckoutPage(onCartUpdated?: () => void) {
 
   const previewMutation = useMutation((addr: string) => previewOrder({ address: addr }));
   const placeOrderMutation = useMutation((addr: string) => createOrder({ address: addr }));
+
+  const initiatePayment = useCallback(async (orderId: string): Promise<void> => {
+    const seq = ++paymentSeqRef.current;
+    setPaymentPhase('initiating');
+    setPaymentErrorMessage(null);
+    setPaymentClientSecret(null);
+
+    const publishableKey = env.stripePublishableKey;
+    if (!publishableKey) {
+      setPaymentPhase('error');
+      setPaymentErrorMessage(ORDER_COPY.payment.missingPublishableKey);
+      return;
+    }
+
+    setStripePromise(getStripeClientPromise(publishableKey));
+
+    try {
+      const initiated = await initiateOrderPayment(orderId);
+      if (!mountedRef.current || seq !== paymentSeqRef.current) {
+        return;
+      }
+      if (!initiated.clientSecret) {
+        setPaymentPhase('error');
+        setPaymentErrorMessage(ORDER_COPY.payment.missingClientSecret);
+        return;
+      }
+      setPaymentClientSecret(initiated.clientSecret);
+      setPaymentPhase('ready');
+    } catch (err: unknown) {
+      if (!mountedRef.current || seq !== paymentSeqRef.current) {
+        return;
+      }
+      const message = toUserMessage(err);
+      if (isApiError(err) && isOrderNotPayableError(err.status, err.title)) {
+        setPaymentPhase('not_payable');
+        setPaymentErrorMessage(message || ORDER_COPY.payment.notPayableFallback);
+      } else {
+        setPaymentPhase('error');
+        setPaymentErrorMessage(message);
+      }
+    }
+  }, []);
+
+  const retryPaymentSetup = useCallback(() => {
+    if (!placedOrder) {
+      return;
+    }
+    void initiatePayment(placedOrder.orderId);
+  }, [initiatePayment, placedOrder]);
+
+  const markPaymentSubmitted = useCallback(() => {
+    setPaymentPhase('submitted');
+    setFlashToast({ variant: 'success', message: ORDER_COPY.payment.submittedToast });
+    if (placedOrder && typeof window !== 'undefined') {
+      window.location.assign(routes.orderDetail(placedOrder.orderId, true));
+    }
+  }, [placedOrder]);
 
   const handleAddressChange = useCallback(
     (nextAddress: string) => {
@@ -181,6 +254,7 @@ export function useCheckoutPage(onCartUpdated?: () => void) {
       const created = await placeOrderMutation.run(previewAddress);
       setPlacedOrder(created);
       onCartUpdatedRef.current?.();
+      void initiatePayment(created.orderId);
       return true;
     } catch (err: unknown) {
       if (isApiError(err) && err.status === 400 && hasErrorTitle(err, 'cart is empty')) {
@@ -232,6 +306,7 @@ export function useCheckoutPage(onCartUpdated?: () => void) {
     }
   }, [
     address,
+    initiatePayment,
     placeOrderMutation,
     placedOrder,
     preview,
@@ -266,6 +341,11 @@ export function useCheckoutPage(onCartUpdated?: () => void) {
     preview,
     canPlaceOrder,
     placedOrder,
+    paymentPhase,
+    paymentClientSecret,
+    paymentErrorMessage,
+    stripePromise,
+    isDarkTheme: isDarkMode.value,
     previewing: previewMutation.submitting,
     placingOrder: placeOrderMutation.submitting,
     onAddressChange: handleAddressChange,
@@ -273,5 +353,7 @@ export function useCheckoutPage(onCartUpdated?: () => void) {
     editAddress,
     requestPreview,
     placeOrder,
+    retryPaymentSetup,
+    markPaymentSubmitted,
   };
 }

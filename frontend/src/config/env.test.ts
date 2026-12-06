@@ -103,4 +103,21 @@ describe('env configuration validation', () => {
   it('exports a frozen startup env object', () => {
     expect(Object.isFrozen(env)).toBe(true);
   });
+
+  it('accepts omitted or pk_ Stripe publishable key and rejects invalid prefixes', () => {
+    const omitted = validateEnv({ DEV: false, PROD: true });
+    expect(omitted.ok && omitted.env.stripePublishableKey).toBeNull();
+
+    const blank = validateEnv({ VITE_STRIPE_PUBLISHABLE_KEY: '   ' });
+    expect(blank.ok && blank.env.stripePublishableKey).toBeNull();
+
+    const valid = validateEnv({ VITE_STRIPE_PUBLISHABLE_KEY: 'pk_test_placeholder_123' });
+    expect(valid.ok && valid.env.stripePublishableKey).toBe('pk_test_placeholder_123');
+
+    const invalid = validateEnv({ VITE_STRIPE_PUBLISHABLE_KEY: 'sk_test_not_publishable' });
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.errors.some((e) => e.includes('VITE_STRIPE_PUBLISHABLE_KEY'))).toBe(true);
+    }
+  });
 });

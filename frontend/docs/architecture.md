@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-Royal Market is built as a multi-page application (MPA): each of the 10 production routes has its own HTML document, Rollup entry chunk, and browser navigation lifecycle enhanced progressively with CSS Cross-Document View Transitions (`@view-transition { navigation: auto; }` with fixed `site-header`) and internal link prefetching (`src/core/navigation/prefetch.ts`, skipped when `navigator.connection?.saveData` is true).
+Royal Market is built as a multi-page application (MPA): each of the 16 production routes has its own HTML document, Rollup entry chunk, and browser navigation lifecycle enhanced progressively with CSS Cross-Document View Transitions (`@view-transition { navigation: auto; }` with fixed `site-header`) and internal link prefetching (`src/core/navigation/prefetch.ts`, skipped when `navigator.connection?.saveData` is true).
 
 ## Layer Overview & ESLint Boundaries
 
@@ -23,7 +23,7 @@ Import directions are strictly enforced in `eslint.config.js` using `no-restrict
 Deliberate barrel exceptions enforced in `eslint.config.js`:
 
 - `src/features/cart/summary.ts` exports only `useCartSummary`, `refreshCartSummary`, and badge formatting so `SiteShell` and `product.html` do not pull `CartView` into the shared layout chunk.
-- `src/features/admin/{categories,products,product-editor}.ts` split each admin page into an isolated Rollup entry chunk (`< 20 kB` gzip).
+- `src/features/orders/{orders-list,order-detail}.ts` and `src/features/admin/{categories,tags,products,product-editor,orders,order-detail,dashboard}.ts` isolate each MPA page into its own Rollup entry chunk (`< 20 kB` gzip per page entry).
 
 Global lint bans enforced everywhere except their dedicated infrastructure owner:
 
@@ -118,12 +118,9 @@ To send uncaught exceptions and boundary crashes to an external telemetry provid
 2. Ensure CSP `connect-src` in `vite.config.ts` (and HTTP response headers) permits the ingestion endpoint if hosted separately.
 3. Call `setErrorReporter(new RemoteErrorReporter())` once inside `src/app/mountPage.tsx` before calling `installGlobalErrorHandlers(...)`.
 
-## Orders & Checkout Feature Data Flow (`src/features/orders/`)
+## Orders, Stripe Payment & Analytics Flow (`src/features/orders/`, `src/features/admin/`)
 
-The checkout route (`checkout.html` -> `src/pages/checkout/main.tsx` -> `CheckoutView`) enforces `usePageAccess('authenticated')` and follows the strict `components -> hooks/model -> api/core` dependency direction:
-
-1. **Initial cart verification:** On mount, `useCheckoutPage` loads `GET /api/cart` via `useResource` (read-only). Empty carts render `EmptyState` (`"Your cart is empty"` + `"Continue shopping"`).
-2. **Stage A — Address entry & preview (`POST /api/orders/preview`):** `CheckoutAddressStep` validates the delivery address (`validateCheckoutAddress`, max `200` chars) and invokes `previewOrder({ address })`. Preview is strictly read-only and never invokes `POST /api/cart/validate`.
-3. **Stage B — Preview confirmation & invalidation:** `CheckoutPreviewStep` renders the confirmed delivery address, item snapshots (`ImageWithFallback`, unit price, quantity, line total), and total. Any edit to the address (`onAddressChange` or `"Edit address"`) clears the active preview so stale preview data can never be submitted.
-4. **Order placement (`POST /api/orders`):** `placeOrder()` submits `createOrder({ address })` with double-submit protection. On success, `CheckoutConfirmation` displays the `OrderId`, delivery address, and `PendingPayment` status while `src/pages/checkout/main.tsx` invokes `refreshCartSummary()` from `@/features/cart/summary` to synchronize the header cart badge without introducing cross-feature imports inside `features/orders/`.
-5. **Structured validation issues (`409 Invalid Cart`):** `parseProblemDetails()` in `src/core/http/problem-details.ts` captures arbitrary top-level ProblemDetails keys in `ApiError.extensions`. When `POST /api/orders` rejects with `409` `"Invalid Cart"`, `src/features/orders/model/order-issues.ts` safely validates and parses `error.extensions['issues']` (falling back to `toUserMessage()` if missing or malformed) and `OrderValidationIssuesBanner` renders each affected product with `"Return to cart"` while keeping the entered address and preview intact.
+1. **Checkout & Payment (`checkout.html` -> `CheckoutView`):** On mount, `useCheckoutPage` loads `GET /api/cart`. Empty carts render `EmptyState`. After address entry (`POST /api/orders/preview`, strictly read-only) and confirmation, `placeOrder()` calls `POST /api/orders`, synchronizes the header cart badge via `onCartUpdated`, initiates a Stripe payment session (`POST /api/orders/{orderId}/pay`), and renders `<Elements>` + `StripePaymentForm`. After `stripe.confirmPayment(...)` succeeds, `markPaymentSubmitted()` sets a flash toast and navigates to `order.html?id=<orderId>&confirming=1`.
+2. **Customer Orders & Webhook Polling (`orders.html` -> `MyOrdersView`, `order.html` -> `OrderDetailView`):** `orders.html` pages `GET /api/orders`. On `order.html?confirming=1`, `useOrderDetailPage` polls `GET /api/orders/{orderId}` every 2s for up to 30s until `status !== 'PendingPayment'`, displays `"Still processing"` with manual `"Refresh status"` on timeout, and aborts timers cleanly on unmount. Unpaid `PendingPayment` orders expose `"Continue payment"` to resume payment via `POST /api/orders/{orderId}/pay`.
+3. **Structured validation issues (`409 Invalid Cart`):** `parseProblemDetails()` in `src/core/http/problem-details.ts` captures arbitrary top-level ProblemDetails keys in `ApiError.extensions`. `src/features/orders/model/order-issues.ts` safely validates `error.extensions['issues']` and falls back to `toUserMessage()` if missing or malformed.
+4. **Admin Orders & Dashboard (`admin/orders.html`, `admin/order.html`, `admin/dashboard.html`):** Admin orders support URL-synced filtering (`status`, UTC date bounds, debounced `search`), single-stage status advancement (`Confirmed -> InProgress -> Delivered`), and cancellation requiring a reason (max 300) with a manual-refund warning on paid orders. Admin dashboard renders preset/custom UTC range order metrics via pure CSS progress bars.

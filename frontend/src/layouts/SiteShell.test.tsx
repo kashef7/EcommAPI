@@ -118,6 +118,7 @@ describe('SiteShell', () => {
     const trigger = screen.getByRole('button', { name: /Clara/i });
     fireEvent.click(trigger);
 
+    expect(screen.getByRole('menuitem', { name: 'My orders' })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Profile' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Admin' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeTruthy();

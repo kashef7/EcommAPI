@@ -6,7 +6,7 @@ import { LAYOUT_COPY } from './copy';
 import { SiteShell } from './SiteShell';
 import styles from './AdminShell.module.css';
 
-export type AdminSection = 'products' | 'categories';
+export type AdminSection = 'dashboard' | 'products' | 'categories' | 'tags' | 'orders';
 
 export interface AdminShellProps {
   readonly activeSection: AdminSection;
@@ -21,6 +21,13 @@ export function AdminShell({ activeSection, children }: AdminShellProps) {
       <div class={styles.adminBar}>
         <nav aria-label={LAYOUT_COPY.adminNavLabel} class={`rm-container ${styles.adminNav}`}>
           <a
+            href={routes.adminDashboard()}
+            class={styles.adminLink}
+            aria-current={activeSection === 'dashboard' ? 'page' : undefined}
+          >
+            {LAYOUT_COPY.adminDashboardLink}
+          </a>
+          <a
             href={routes.adminProducts()}
             class={styles.adminLink}
             aria-current={activeSection === 'products' ? 'page' : undefined}
@@ -33,6 +40,20 @@ export function AdminShell({ activeSection, children }: AdminShellProps) {
             aria-current={activeSection === 'categories' ? 'page' : undefined}
           >
             {LAYOUT_COPY.adminCategoriesLink}
+          </a>
+          <a
+            href={routes.adminTags()}
+            class={styles.adminLink}
+            aria-current={activeSection === 'tags' ? 'page' : undefined}
+          >
+            {LAYOUT_COPY.adminTagsLink}
+          </a>
+          <a
+            href={routes.adminOrders()}
+            class={styles.adminLink}
+            aria-current={activeSection === 'orders' ? 'page' : undefined}
+          >
+            {LAYOUT_COPY.adminOrdersLink}
           </a>
         </nav>
       </div>

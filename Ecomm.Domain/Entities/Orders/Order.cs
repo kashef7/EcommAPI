@@ -117,6 +117,21 @@ public class Order
         UpdatedAt = DateTime.UtcNow;
     }
 
+    public void AdvanceStatus()
+    {
+        switch (Status)
+        {
+            case OrderStatus.Confirmed:
+                StartProgress();
+                break;
+            case OrderStatus.InProgress:
+                MarkDelivered();
+                break;
+            default:
+                throw new InvalidStatusTransitionException("Order", Status.ToString(), "next stage");
+        }
+    }
+
     /// <summary>
     /// Cancels the order and restores stock.
     /// Items and their Variants must be loaded before calling this.

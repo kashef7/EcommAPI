@@ -10,7 +10,15 @@ import { formatCartBadgeCount, useCartSummary } from '@/features/cart/summary';
 import { buttonClassNames } from '@/ui/Button/Button';
 import { IconButton } from '@/ui/Button/IconButton';
 import { Icon } from '@/ui/Icon/Icon';
-import { LayoutDashboard, LogOut, MenuIcon, ShoppingBag, User, X } from '@/ui/Icon/icons';
+import {
+  ClipboardCheck,
+  LayoutDashboard,
+  LogOut,
+  MenuIcon,
+  ShoppingBag,
+  User,
+  X,
+} from '@/ui/Icon/icons';
 import { Logo } from '@/ui/Logo/Logo';
 import { Menu, type MenuItem } from '@/ui/Menu/Menu';
 import { Skeleton } from '@/ui/Skeleton/Skeleton';
@@ -19,7 +27,7 @@ import { ThemeToggle } from '@/ui/ThemeToggle/ThemeToggle';
 import { LAYOUT_COPY } from './copy';
 import styles from './SiteShell.module.css';
 
-export type SiteNavSection = 'shop' | 'cart' | 'profile' | 'login' | 'signup' | 'admin';
+export type SiteNavSection = 'shop' | 'cart' | 'orders' | 'profile' | 'login' | 'signup' | 'admin';
 
 export interface SiteShellProps {
   readonly activeNav?: SiteNavSection;
@@ -80,6 +88,12 @@ export function SiteShell({ activeNav, mainClass, children }: SiteShellProps) {
   const accountMenuItems: MenuItem[] =
     session.status === 'authenticated'
       ? [
+          {
+            id: 'orders',
+            label: LAYOUT_COPY.myOrdersItem,
+            href: routes.orders(),
+            icon: <Icon icon={ClipboardCheck} size={16} />,
+          },
           {
             id: 'profile',
             label: LAYOUT_COPY.profileItem,
@@ -249,6 +263,14 @@ export function SiteShell({ activeNav, mainClass, children }: SiteShellProps) {
                   {session.name || session.email ? (
                     <div class={styles.mobileAccountIdentity}>{session.name || session.email}</div>
                   ) : null}
+                  <a
+                    href={routes.orders()}
+                    class={styles.mobileItem}
+                    aria-current={activeNav === 'orders' ? 'page' : undefined}
+                  >
+                    <Icon icon={ClipboardCheck} size={16} />
+                    <span>{LAYOUT_COPY.myOrdersItem}</span>
+                  </a>
                   <a
                     href={routes.profile()}
                     class={styles.mobileItem}

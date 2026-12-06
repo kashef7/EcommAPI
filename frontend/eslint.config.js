@@ -237,8 +237,9 @@ export default tseslint.config(
       'no-restricted-imports': forbidLayerPatterns(
         ['api', 'ui'],
         [
-          '^(?:@/features/(?:auth|catalog|product|orders|profile)/.+|(?:\\.\\./)+features/(?:auth|catalog|product|orders|profile)/.+)$',
-          '^(?:@/features/admin/(?!categories$|products$|product-editor$).+|(?:\\.\\./)+features/admin/(?!categories$|products$|product-editor$).+)$',
+          '^(?:@/features/(?:auth|catalog|product|profile)/.+|(?:\\.\\./)+features/(?:auth|catalog|product|profile)/.+)$',
+          '^(?:@/features/orders/(?!orders-list$|order-detail$).+|(?:\\.\\./)+features/orders/(?!orders-list$|order-detail$).+)$',
+          '^(?:@/features/admin/(?!categories$|tags$|products$|product-editor$|orders$|order-detail$|dashboard$).+|(?:\\.\\./)+features/admin/(?!categories$|tags$|products$|product-editor$|orders$|order-detail$|dashboard$).+)$',
           '^(?:@/features/cart/(?!summary$).+|(?:\\.\\./)+features/cart/(?!summary$).+)$',
         ],
       ),

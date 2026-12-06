@@ -69,4 +69,32 @@ All endpoints under `/api/orders` require `[Authorize]` (bearer token) and extra
    - Response (`CreatedOrderDto`, `200 OK`): `{ orderId, address }`.
    - Behavior: Re-validates the cart via `ValidateCartUseCase` immediately before placing the order. If the cart is empty after validation, throws `EmptyCartException` (`400 Bad Request`, `"Cart Is Empty"`). On success, creates an `Order` in `OrderStatus.PendingPayment`, persists `OrderItem` snapshots (including `ImageUrl`), decreases variant stock (`xmin` optimistic concurrency token), clears cart items, and saves atomically in one `SaveChangesAsync()` call. Concurrent stock updates produce `DbUpdateConcurrencyException` (`409 Conflict`, `"Concurrency Conflict"`).
    - **Structured `InvalidCartException` ProblemDetails (`409 Conflict`):** When cart validation fails, `GlobalExceptionHandler` returns `status: 409`, `title: "Invalid Cart"`, `detail: "Your cart has changed. Review the issues and try again."`, and attaches `issues` in `ProblemDetails.Extensions` containing the serialized `CartItemValidationIssueDto` array (`variantId`, `productName`, `variantLabel`, `issueTypes`, `messages`, `oldPrice`, `newPrice`, `availableQuantity`, `message`).
-   - **Payments:** No payment endpoints, payment entities, or payment status flows exist on the backend.
+
+3. **`POST /api/orders/{orderId}/pay` (`OrderController.cs`, `InitiatePaymentUseCase.cs`, `PaymentInitiatedDto.cs`)**
+   - Request: no body (`orderId` route parameter).
+   - Response (`PaymentInitiatedDto`, `200 OK`): `{ paymentId, orderId, provider, providerRef, clientSecret }` (note: the wire property is `providerRef`, not `providerReference`, and `clientSecret` is nullable `string?`).
+   - Errors: `404` (`"Order Not Found"` / `"User Not Found"`), `409` (`"Order Cannot Be Paid"` / `"Payment Cannot Be Paid"`).
+   - Payment completion happens asynchronously on the backend via Stripe webhooks (`POST /api/payments/stripe-events`), not via the frontend.
+
+4. **Admin Tag Endpoints (`TagsController.cs`, `CreateTagDto.cs`, `UpdateTagDto.cs`)**
+   - `GET /api/tags` (anonymous): `[{ id, name, createdAt }]`.
+   - `POST /api/tags` (admin): `{ name }` (`[Required]`, `[MaxLength(50)]`, normalized trimmed/lowercased) -> `201 Created` `TagDto`, or `409` `"Tag Already Exists"`.
+   - `PATCH /api/tags/{id}` (admin): `{ name }` -> `204 NoContent`, or `404` `"Tag Not Found"` / `409` `"Tag Already Exists"`.
+   - `DELETE /api/tags/{id}` (admin): `204 NoContent`, or `404` `"Tag Not Found"` / `409` `"Tag In Use"`.
+
+5. **Admin Order Mutation Endpoints (`AdminOrdersController.cs`, `CancelOrderDto.cs`)**
+   - `PATCH /api/admin/orders/{orderId}/advance` (admin): advances `Confirmed -> InProgress` or `InProgress -> Delivered`; returns `204 NoContent`, `404` `"Order Not Found"`, or `409` `"Invalid Status Transition"`.
+   - `PATCH /api/admin/orders/{orderId}/cancel` (admin): `{ reason }` (`[Required]`, `[MaxLength(300)]`); returns `204 NoContent`, `404` `"Order Not Found"`, `409` `"Invalid Status Transition"`, or `400` validation.
+
+6. **Customer & Admin Order Read Endpoints and Dashboard (`OrderController.cs`, `AdminOrdersController.cs`, `AdminDashboardController.cs`)**
+   - JSON responses serialize enums as camelCase/PascalCase strings via `JsonStringEnumConverter` (`OrderStatus`, `PaymentStatus`, `CancelledBy` where `CancelledBy` values are `User | Admin | System`).
+   - `GET /api/orders?page=&pageSize=` (authenticated, own orders, newest first): returns `PagedResult` (`items`, `totalCount`, `pageNumber`, `pageSize`, `totalPages`) of `{ id, status, total, createdAt, itemCount, paymentStatus }`.
+   - `GET /api/orders/{orderId}` (authenticated owner only, otherwise `404` `OrderNotFoundException`): returns `{ id, status, total, createdAt, updatedAt, address, cancelledBy, cancelReason, items: [{ productName, variantLabel, imageUrl, unitPrice, quantity, lineTotal }], payment: { status, paidAt } | null }`. Note: `Order` does not store `notes` or `cancelledAt`.
+   - `POST /api/orders/{orderId}/pay` (`InitiatePaymentUseCase`): when an order already has a `Pending` payment, retrieves and returns its `clientSecret`, enabling the customer "Continue payment" flow on `order.html`.
+   - `GET /api/admin/orders?page=&pageSize=&status=&createdFrom=&createdTo=&search=` (admin): returns `PagedResult` of `{ id, status, total, createdAt, itemCount, paymentStatus, customerEmail, customerName }`; invalid `status`/dates or `createdFrom > createdTo` return `400`.
+   - `GET /api/admin/orders/{orderId}` (admin): returns `{ order, customerEmail, customerName }`.
+   - `GET /api/admin/dashboard?createdFrom=&createdTo=` (admin): returns `{ totalOrders, byStatus: [{ status, count, percentage }], byCategory: [{ categoryId, name, orderCount, percentage }], byTag: [{ tagId, name, orderCount, percentage }] }`. Each order counts once per category/tag so category/tag sums can exceed `100%`.
+
+## Missing backend endpoints
+
+None — all endpoints required for Gate 1 (customer order history, customer order detail + payment continuation, admin orders management, and admin dashboard analytics) are now implemented on the backend.

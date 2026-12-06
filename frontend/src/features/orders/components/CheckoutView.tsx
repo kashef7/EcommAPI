@@ -4,11 +4,10 @@ import { Card } from '@/ui/Card/Card';
 import { EmptyState } from '@/ui/EmptyState/EmptyState';
 import { ErrorState } from '@/ui/EmptyState/ErrorState';
 import { Skeleton } from '@/ui/Skeleton/Skeleton';
-import { toast } from '@/ui/Toast/toast-store';
 import { ORDER_COPY } from '../copy';
 import { useCheckoutPage } from '../hooks/useCheckoutPage';
 import { CheckoutAddressStep } from './CheckoutAddressStep';
-import { CheckoutConfirmation } from './CheckoutConfirmation';
+import { CheckoutPaymentStep } from './CheckoutPaymentStep';
 import { CheckoutPreviewStep } from './CheckoutPreviewStep';
 import styles from './CheckoutView.module.css';
 
@@ -57,6 +56,11 @@ export function CheckoutView({ onCartUpdated }: CheckoutViewProps) {
     preview,
     canPlaceOrder,
     placedOrder,
+    paymentPhase,
+    paymentClientSecret,
+    paymentErrorMessage,
+    stripePromise,
+    isDarkTheme,
     previewing,
     placingOrder,
     onAddressChange,
@@ -64,6 +68,8 @@ export function CheckoutView({ onCartUpdated }: CheckoutViewProps) {
     editAddress,
     requestPreview,
     placeOrder,
+    retryPaymentSetup,
+    markPaymentSubmitted,
   } = useCheckoutPage(onCartUpdated);
 
   if (access !== 'allowed' || (cartStatus === 'loading' && !placedOrder && !preview)) {
@@ -73,7 +79,25 @@ export function CheckoutView({ onCartUpdated }: CheckoutViewProps) {
   if (placedOrder) {
     return (
       <div class={`rm-container ${styles.page}`}>
-        <CheckoutConfirmation order={placedOrder} />
+        <header class={styles.header}>
+          <p class="rm-eyebrow">{ORDER_COPY.payment.eyebrow}</p>
+          <h1>{ORDER_COPY.payment.title}</h1>
+          <p class={styles.subtitle}>{ORDER_COPY.payment.subtitle}</p>
+          <hr class="rm-ornament rm-ornament--diamond" aria-hidden="true" />
+        </header>
+
+        <CheckoutPaymentStep
+          orderId={placedOrder.orderId}
+          address={placedOrder.address}
+          totalPrice={preview?.totalPrice ?? null}
+          phase={paymentPhase}
+          clientSecret={paymentClientSecret}
+          errorMessage={paymentErrorMessage}
+          stripePromise={stripePromise}
+          isDarkTheme={isDarkTheme}
+          onRetrySetup={retryPaymentSetup}
+          onPaymentSubmitted={markPaymentSubmitted}
+        />
       </div>
     );
   }
@@ -111,13 +135,6 @@ export function CheckoutView({ onCartUpdated }: CheckoutViewProps) {
     );
   }
 
-  async function handlePlaceOrder() {
-    const ok = await placeOrder();
-    if (ok) {
-      toast.success(ORDER_COPY.confirmation.successToast);
-    }
-  }
-
   return (
     <div class={`rm-container ${styles.page}`}>
       <header class={styles.header}>
@@ -137,7 +154,7 @@ export function CheckoutView({ onCartUpdated }: CheckoutViewProps) {
           feedbackRef={feedbackRef}
           onEditAddress={editAddress}
           onPlaceOrder={() => {
-            void handlePlaceOrder();
+            void placeOrder();
           }}
         />
       ) : (

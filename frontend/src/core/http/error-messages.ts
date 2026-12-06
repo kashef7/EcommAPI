@@ -11,6 +11,9 @@ const MESSAGES = {
   emailAlreadyExists: 'An account with this email already exists.',
   insufficientStockFallback: 'There is not enough stock for that quantity.',
   categoryHasProducts: 'This category still has products. Move or remove them first.',
+  tagInUse: 'This tag is still used by products. Remove it from those products first.',
+  orderCannotBePaid: 'This order can no longer be paid.',
+  paymentCannotBePaid: 'This payment has already been completed or can no longer be paid.',
   incorrectPassword: 'Your current password is not correct.',
   badRequestFallback: 'Please check your input and try again.',
   serverError: 'Something went wrong on our side. Please try again in a moment.',
@@ -58,6 +61,15 @@ export function toUserMessage(error: unknown): string {
     }
     if (title === 'category has products') {
       return MESSAGES.categoryHasProducts;
+    }
+    if (title === 'tag in use') {
+      return MESSAGES.tagInUse;
+    }
+    if (title === 'order cannot be paid') {
+      return MESSAGES.orderCannotBePaid;
+    }
+    if (title === 'payment cannot be paid') {
+      return MESSAGES.paymentCannotBePaid;
     }
     return error.detail || MESSAGES.genericFallback;
   }

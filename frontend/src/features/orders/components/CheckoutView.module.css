@@ -322,6 +322,32 @@
     gap: var(--space-3);
   }
 
+  .paymentLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .paymentForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .paymentElementWrap {
+    min-height: 160px;
+  }
+
+  .paymentElementHidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+
   @media (min-width: 480px) {
     .previewItemRow {
       grid-template-columns: 72px minmax(0, 1fr) auto;
@@ -344,7 +370,8 @@
       padding: var(--space-6);
     }
 
-    .layout {
+    .layout,
+    .paymentLayout {
       grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
       gap: var(--space-8);
     }

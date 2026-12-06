@@ -1,9 +1,50 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import type { ComponentChildren } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureHttpAuthConfigured, resetAuthCoordinationForTests } from '@/core/auth/refresh';
 import { sessionState } from '@/core/auth/session';
 import { clearResourceCache } from '@/core/data/useResource';
 import { clearToasts } from '@/ui/Toast/toast-store';
+
+const mockConfirmPayment = vi.fn();
+const mockStripeInstance = {
+  confirmPayment: mockConfirmPayment,
+};
+
+vi.mock('@/config/env', () => ({
+  env: {
+    appName: 'Royal Market',
+    apiBaseUrl: '/api',
+    requestTimeoutMs: 15000,
+    locale: 'en-US',
+    currencyCode: 'USD',
+    pageSize: 12,
+    logLevel: 'warn',
+    lowStockThreshold: 5,
+    stripePublishableKey: 'pk_test_vitest_placeholder',
+    isDev: false,
+    isProd: true,
+  },
+  envValidation: { ok: true },
+}));
+
+vi.mock('@stripe/stripe-js', () => ({
+  loadStripe: vi.fn(() => Promise.resolve(mockStripeInstance)),
+}));
+
+vi.mock('@stripe/react-stripe-js', () => ({
+  Elements: ({ children }: { readonly children: ComponentChildren }) => <>{children}</>,
+  PaymentElement: ({ onReady }: { readonly onReady?: () => void }) => {
+    useEffect(() => {
+      onReady?.();
+    }, []);
+    return <div data-testid="stripe-payment-element" />;
+  },
+  useStripe: () => mockStripeInstance,
+  useElements: () => ({}),
+}));
+
 import { CheckoutView } from './CheckoutView';
 
 const originalLocation = window.location;
@@ -87,6 +128,8 @@ beforeEach(() => {
   clearToasts();
   resetAuthCoordinationForTests();
   ensureHttpAuthConfigured();
+  mockConfirmPayment.mockReset();
+  mockConfirmPayment.mockResolvedValue({ paymentIntent: { status: 'succeeded' } });
   sessionState.value = {
     status: 'authenticated',
     accessToken: 'tok',
@@ -192,6 +235,7 @@ describe('CheckoutView', () => {
   });
 
   it('validates address with keyboard focus, previews order, invalidates preview when address is edited, and places order once', async () => {
+    const loc = mockLocation('/checkout.html', '');
     const onCartUpdated = vi.fn();
 
     let resolveCreate: ((res: Response) => void) | null = null;
@@ -209,7 +253,16 @@ describe('CheckoutView', () => {
           address: '456 Updated Avenue',
         }),
       )
-      .mockImplementationOnce(() => createPromise);
+      .mockImplementationOnce(() => createPromise)
+      .mockResolvedValueOnce(
+        jsonResponse({
+          paymentId: 'pay-999',
+          orderId: 'ord-999',
+          provider: 'Stripe',
+          providerRef: 'pi_999',
+          clientSecret: 'pi_999_secret_abc',
+        }),
+      );
 
     vi.stubGlobal('fetch', fetchMock);
 
@@ -269,12 +322,30 @@ describe('CheckoutView', () => {
     resolveCreate!(jsonResponse({ orderId: 'ord-999', address: '456 Updated Avenue' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Order placed' })).toBeTruthy();
+      expect(screen.getByRole('heading', { level: 1, name: 'Complete payment' })).toBeTruthy();
+    });
+    expect(onCartUpdated).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Place order' })).toBeNull();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('stripe-payment-element')).toBeTruthy();
+      expect((screen.getByRole('button', { name: 'Pay now' }) as HTMLButtonElement).disabled).toBe(
+        false,
+      );
     });
     expect(screen.getByText('ord-999')).toBeTruthy();
     expect(screen.getByText('456 Updated Avenue')).toBeTruthy();
-    expect(onCartUpdated).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: 'Place order' })).toBeNull();
+
+    // Submit payment via Stripe Payment Element -> redirects to order detail polling view
+    fireEvent.click(screen.getByRole('button', { name: 'Pay now' }));
+
+    await waitFor(() => {
+      expect(loc.assign).toHaveBeenCalledWith('/order.html?id=ord-999&confirming=1');
+    });
+    expect(mockConfirmPayment).toHaveBeenCalledWith({
+      elements: {},
+      redirect: 'if_required',
+    });
   });
 
   it('displays structured validation issues (including OutOfStock) on 409 Invalid Cart, syncs cart, and preserves preview and address', async () => {
@@ -423,5 +494,149 @@ describe('CheckoutView', () => {
     });
     expect(onCartUpdated).toHaveBeenCalledTimes(1);
     expect(screen.getByText('123 Example Street')).toBeTruthy();
+  });
+
+  it('allows retrying on the same PaymentElement form when a card is declined', async () => {
+    const loc = mockLocation('/checkout.html', '');
+    mockConfirmPayment
+      .mockResolvedValueOnce({ error: { message: 'Your card was declined.' } })
+      .mockResolvedValueOnce({ paymentIntent: { status: 'succeeded' } });
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(SAMPLE_CART))
+      .mockResolvedValueOnce(jsonResponse(SAMPLE_PREVIEW))
+      .mockResolvedValueOnce(jsonResponse({ orderId: 'ord-retry', address: '123 Example Street' }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          paymentId: 'pay-retry',
+          orderId: 'ord-retry',
+          provider: 'Stripe',
+          providerRef: 'pi_retry',
+          clientSecret: 'pi_retry_secret',
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<CheckoutView />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Delivery address/i)).toBeTruthy();
+    });
+
+    fireEvent.input(screen.getByLabelText(/Delivery address/i), {
+      target: { value: '123 Example Street' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview order' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Place order' })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('stripe-payment-element')).toBeTruthy();
+      expect((screen.getByRole('button', { name: 'Pay now' }) as HTMLButtonElement).disabled).toBe(
+        false,
+      );
+    });
+
+    // First submit declines
+    fireEvent.click(screen.getByRole('button', { name: 'Pay now' }));
+    await waitFor(() => {
+      expect(screen.getByText('Your card was declined.')).toBeTruthy();
+    });
+    expect(screen.getByTestId('stripe-payment-element')).toBeTruthy();
+
+    // Retry on the same form succeeds and navigates to order detail polling view
+    fireEvent.click(screen.getByRole('button', { name: 'Pay now' }));
+    await waitFor(() => {
+      expect(loc.assign).toHaveBeenCalledWith('/order.html?id=ord-retry&confirming=1');
+    });
+  });
+
+  it('shows not-payable banner on 409 Order Cannot Be Paid without rendering card form', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(SAMPLE_CART))
+      .mockResolvedValueOnce(jsonResponse(SAMPLE_PREVIEW))
+      .mockResolvedValueOnce(jsonResponse({ orderId: 'ord-409', address: '123 Example Street' }))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            status: 409,
+            title: 'Order Cannot Be Paid',
+            detail: 'Order cannot be paid',
+          },
+          409,
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<CheckoutView />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Delivery address/i)).toBeTruthy();
+    });
+
+    fireEvent.input(screen.getByLabelText(/Delivery address/i), {
+      target: { value: '123 Example Street' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview order' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Place order' })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Order cannot be paid')).toBeTruthy();
+    });
+    expect(screen.getByText('This order can no longer be paid.')).toBeTruthy();
+    expect(screen.queryByTestId('stripe-payment-element')).toBeNull();
+  });
+
+  it('allows retrying payment setup if /pay fails temporarily', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(SAMPLE_CART))
+      .mockResolvedValueOnce(jsonResponse(SAMPLE_PREVIEW))
+      .mockResolvedValueOnce(jsonResponse({ orderId: 'ord-500', address: '123 Example Street' }))
+      .mockResolvedValueOnce(jsonResponse({ status: 500, title: 'Server Error' }, 500))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          paymentId: 'pay-500',
+          orderId: 'ord-500',
+          provider: 'Stripe',
+          providerRef: 'pi_500',
+          clientSecret: 'pi_500_secret',
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<CheckoutView />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Delivery address/i)).toBeTruthy();
+    });
+
+    fireEvent.input(screen.getByLabelText(/Delivery address/i), {
+      target: { value: '123 Example Street' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview order' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Place order' })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Unable to prepare payment')).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('stripe-payment-element')).toBeTruthy();
+    });
   });
 });

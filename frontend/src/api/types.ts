@@ -215,3 +215,115 @@ export interface CreatedOrderResponse {
   readonly orderId: string;
   readonly address: string;
 }
+
+export type OrderStatus = 'PendingPayment' | 'Confirmed' | 'InProgress' | 'Delivered' | 'Cancelled';
+
+export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+
+export type CancelledBy = 'User' | 'Admin' | 'System';
+
+export interface PaymentInitiatedResponse {
+  readonly paymentId: string;
+  readonly orderId: string;
+  readonly provider: string;
+  readonly providerRef: string;
+  readonly clientSecret: string | null;
+}
+
+export interface OrderSummary {
+  readonly id: string;
+  readonly status: OrderStatus;
+  readonly total: number;
+  readonly createdAt: string;
+  readonly itemCount: number;
+  readonly paymentStatus: PaymentStatus | null;
+}
+
+export interface OrderDetailItem {
+  readonly productName: string;
+  readonly variantLabel: string;
+  readonly imageUrl: string | null;
+  readonly unitPrice: number;
+  readonly quantity: number;
+  readonly lineTotal: number;
+}
+
+export interface OrderPaymentDetail {
+  readonly status: PaymentStatus;
+  readonly paidAt: string | null;
+}
+
+export interface OrderDetail {
+  readonly id: string;
+  readonly status: OrderStatus;
+  readonly total: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly address: string;
+  readonly cancelledBy: CancelledBy | null;
+  readonly cancelReason: string | null;
+  readonly items: readonly OrderDetailItem[];
+  readonly payment: OrderPaymentDetail | null;
+}
+
+export interface AdminOrderQueryParams {
+  readonly page?: number;
+  readonly pageSize?: number;
+  readonly status?: OrderStatus;
+  readonly createdFrom?: string;
+  readonly createdTo?: string;
+  readonly search?: string;
+}
+
+export interface AdminOrderSummary {
+  readonly id: string;
+  readonly status: OrderStatus;
+  readonly total: number;
+  readonly createdAt: string;
+  readonly itemCount: number;
+  readonly paymentStatus: PaymentStatus | null;
+  readonly customerEmail: string;
+  readonly customerName: string;
+}
+
+export interface AdminOrderDetail {
+  readonly order: OrderDetail;
+  readonly customerEmail: string;
+  readonly customerName: string;
+}
+
+export interface CancelOrderRequest {
+  readonly reason: string;
+}
+
+export interface DashboardQueryParams {
+  readonly createdFrom?: string;
+  readonly createdTo?: string;
+}
+
+export interface DashboardStatusStat {
+  readonly status: OrderStatus;
+  readonly count: number;
+  readonly percentage: number;
+}
+
+export interface DashboardCategoryStat {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly orderCount: number;
+  readonly percentage: number;
+}
+
+export interface DashboardTagStat {
+  readonly tagId: string;
+  readonly name: string;
+  readonly orderCount: number;
+  readonly percentage: number;
+}
+
+export interface DashboardStats {
+  readonly totalOrders: number;
+  readonly byStatus: readonly DashboardStatusStat[];
+  readonly byCategory: readonly DashboardCategoryStat[];
+  readonly byTag: readonly DashboardTagStat[];
+}

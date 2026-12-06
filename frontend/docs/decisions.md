@@ -122,3 +122,21 @@
 
 26. **Page-Level Cart Summary Synchronization for Checkout**
     - Because `eslint.config.js` forbids cross-feature imports from `features/orders/` into `features/cart/`, `src/pages/checkout/main.tsx` imports `refreshCartSummary` from `@/features/cart/summary` (already allow-listed for page entries) and passes it to `CheckoutView` via the `onCartUpdated` callback prop.
+
+## Phase 11 — Admin Tag Management & Stripe Checkout Payment
+
+27. **Stripe Runtime Packages (`@stripe/stripe-js`, `@stripe/react-stripe-js`) with `preact/compat` TypeScript Paths**
+    - Added `@stripe/stripe-js` and `@stripe/react-stripe-js` to render the official Stripe `PaymentElement` on `checkout.html`. `@preact/preset-vite` aliases `react` and `react-dom` to `preact/compat` at bundle/test time, and `tsconfig.json` maps `"react"` and `"react-dom"` paths to `./node_modules/preact/compat/` so strict `tsc --noEmit` resolves `@stripe/react-stripe-js` declarations without installing `react` or `@types/react`.
+    - `VITE_STRIPE_PUBLISHABLE_KEY` is validated in `src/config/env.ts` as an optional `pk_*` key (`null` when unset or blank) so non-checkout pages and tests continue running cleanly when Stripe is not yet configured, while checkout surfaces a clear configuration message.
+    - Updated `vite.config.ts` `buildProductionCsp()` specifically for `checkout.html` and customer `order.html` (excluding `admin/order.html`) to permit Stripe's required origins (`script-src https://js.stripe.com`, `connect-src https://api.stripe.com`, `frame-src https://js.stripe.com https://hooks.stripe.com`) while keeping all other routes on the stricter `'self'`-only CSP.
+
+## Phase 12 — Customer Orders, Admin Orders & Analytics Dashboard
+
+28. **Post-Checkout Webhook Polling & Payment Continuation (`order.html`)**
+    - After `stripe.confirmPayment` succeeds on `checkout.html`, `useCheckoutPage` stores a one-shot flash toast and navigates to `order.html?id=<orderId>&confirming=1`.
+    - `useOrderDetailPage` polls `GET /api/orders/{orderId}` every 2 seconds for up to 30 seconds while status remains `PendingPayment`, stopping on transition, timeout (`"Still processing"` + manual `"Refresh status"` button), or unmount.
+    - Verified `InitiatePaymentUseCase` returns a `clientSecret` even for existing `Pending` payments, enabling `"Continue payment"` directly inside `OrderDetailView` for `PendingPayment` orders.
+
+29. **Strict Layer Boundaries on Admin Orders, Dashboard Bars & Validation Limits**
+    - Admin Dashboard (`admin/dashboard.html`) renders status, category, and tag breakdowns with solid CSS bar tracks/fills (no charting dependency, no gradients), clamping bar widths safely to `[0, 100]` while keeping category/tag percentage labels and explicitly explaining that category/tag sums can exceed `100%` when an order spans multiple items.
+    - Admin Orders filters convert local `YYYY-MM-DD` date inputs into full UTC boundaries (`T00:00:00.000Z` / `T23:59:59.999Z`), reject inverted ranges (`createdFrom > createdTo`) client-side, and display `"This order was paid. The payment is not refunded automatically."` inside `AdminCancelOrderDialog` when `paymentStatus === 'Paid'`.

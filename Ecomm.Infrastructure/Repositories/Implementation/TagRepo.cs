@@ -22,6 +22,34 @@ public class TagRepo : ITagRepo
             .ToListAsync();
     }
 
+    public async Task<Tag?> GetByIdAsync(Guid id)
+    {
+        return await _dbContext.Tags.FirstOrDefaultAsync(t => t.Id == id);
+    }
+
+    public async Task<Tag?> GetByNameAsync(string name)
+    {
+        var normalized = (name ?? string.Empty).Trim().ToLowerInvariant();
+        return await _dbContext.Tags.FirstOrDefaultAsync(t => t.Name == normalized);
+    }
+
+    public async Task AddAsync(Tag tag)
+    {
+        await _dbContext.Tags.AddAsync(tag);
+    }
+
+    public async Task<bool> IsInUseAsync(Guid tagId)
+    {
+        return await _dbContext.ProductTags
+            .IgnoreQueryFilters()
+            .AnyAsync(pt => pt.TagId == tagId);
+    }
+
+    public void Delete(Tag tag)
+    {
+        _dbContext.Tags.Remove(tag);
+    }
+
     public async Task<IReadOnlyList<Tag>> GetOrCreateTagsAsync(IEnumerable<string> tagNames)
     {
         var normalizedNames = tagNames

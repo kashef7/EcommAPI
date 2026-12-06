@@ -26,7 +26,10 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             EmailAlreadyExistsException => (StatusCodes.Status409Conflict, "Email Already Exists"),
             ProductConflictException => (StatusCodes.Status409Conflict, "Conflict"),
             InvalidCartException => (StatusCodes.Status409Conflict, "Invalid Cart"),
-            
+            OrderCannotBePaidException => (StatusCodes.Status409Conflict, "Order Cannot Be Paid"),
+            PaymentCannotBePaidException => (StatusCodes.Status409Conflict, "Payment Cannot Be Paid"),
+            TagAlreadyExistsException => (StatusCodes.Status409Conflict, "Tag Already Exists"),
+            TagInUseException => (StatusCodes.Status409Conflict, "Tag In Use"),
 
             // 401 Unauthorized: All authentication & refresh token failures
             InvalidCredentialsException => (StatusCodes.Status401Unauthorized, "Invalid Credentials"),
@@ -43,6 +46,9 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             CartItemNotFoundException => (StatusCodes.Status404NotFound, "Cart Item Not Found"),
             UserNotFoundException => (StatusCodes.Status404NotFound, "User Not Found"),
             ProductNotFoundException => (StatusCodes.Status404NotFound, "Product Not Found"),
+            OrderNotFoundException => (StatusCodes.Status404NotFound, "Order Not Found"),
+            PaymentNotFoundException => (StatusCodes.Status404NotFound, "Payment Not Found"),
+            TagNotFoundException => (StatusCodes.Status404NotFound, "Tag Not Found"),
 
             // 400 Bad Request: Domain validation rules (keep below specific subclasses if any inherit from DomainException)
             IncorrectPasswordException => (StatusCodes.Status400BadRequest, "Incorrect Password"),

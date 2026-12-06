@@ -9,6 +9,7 @@ export interface AppEnv {
   readonly pageSize: number;
   readonly logLevel: LogLevel;
   readonly lowStockThreshold: number;
+  readonly stripePublishableKey: string | null;
   readonly isDev: boolean;
   readonly isProd: boolean;
 }
@@ -178,6 +179,26 @@ function parseLogLevel(raw: Record<string, unknown>, isDev: boolean, errors: str
   return value.trim() as LogLevel;
 }
 
+function parseStripePublishableKey(raw: Record<string, unknown>, errors: string[]): string | null {
+  const value = raw['VITE_STRIPE_PUBLISHABLE_KEY'];
+  if (value === undefined) {
+    return null;
+  }
+  if (typeof value !== 'string') {
+    errors.push('VITE_STRIPE_PUBLISHABLE_KEY must be a string.');
+    return null;
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  if (/\s/.test(trimmed) || !trimmed.startsWith('pk_')) {
+    errors.push('VITE_STRIPE_PUBLISHABLE_KEY must start with "pk_".');
+    return null;
+  }
+  return trimmed;
+}
+
 export function validateEnv(raw: Record<string, unknown>): EnvValidationResult {
   const errors: string[] = [];
 
@@ -221,6 +242,8 @@ export function validateEnv(raw: Record<string, unknown>): EnvValidationResult {
     errors.push(`VITE_LOW_STOCK_THRESHOLD must be between 0 and ${MAX_LOW_STOCK_THRESHOLD}.`);
   }
 
+  const stripePublishableKey = parseStripePublishableKey(raw, errors);
+
   if (errors.length > 0) {
     return { ok: false, errors: Object.freeze(errors) };
   }
@@ -234,6 +257,7 @@ export function validateEnv(raw: Record<string, unknown>): EnvValidationResult {
     pageSize,
     logLevel,
     lowStockThreshold,
+    stripePublishableKey,
     isDev,
     isProd,
   });
@@ -250,6 +274,7 @@ const FALLBACK_INVALID_ENV: AppEnv = Object.freeze({
   pageSize: DEFAULT_PAGE_SIZE,
   logLevel: 'warn',
   lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
+  stripePublishableKey: null,
   isDev: false,
   isProd: true,
 });

@@ -5,9 +5,10 @@ Run this end-to-end verification script against a live API instance before relea
 ## Prerequisites
 
 1. Start PostgreSQL and run the backend with the `http` profile: `dotnet run --project Ecomm.API --launch-profile http` (`http://localhost:5126`).
-2. Seed or create test categories, tags, a product with multiple options/variants (with differing prices and at least one sold-out variant), and a zero-options product.
-3. In `frontend/`, ensure `.env` matches `.env.example`, start `npm run dev` (`http://localhost:5173`), or test `npm run build && npm run preview`.
-4. Open browser DevTools Network + Console + Application tabs. Confirm zero uncaught errors and zero exposed `refreshToken` fields in storage or logs.
+2. To test Stripe payments and asynchronous confirmation end-to-end, start the Stripe CLI webhook listener (`stripe listen --forward-to http://localhost:5126/api/payments/stripe-events`) and configure `VITE_STRIPE_PUBLISHABLE_KEY` in `frontend/.env.local`.
+3. Seed or create test categories, tags, a product with multiple options/variants (with differing prices and at least one sold-out variant), and a zero-options product.
+4. In `frontend/`, ensure `.env` matches `.env.example`, start `npm run dev` (`http://localhost:5173`), or test `npm run build && npm run preview`.
+5. Open browser DevTools Network + Console + Application tabs. Confirm zero uncaught errors and zero exposed `refreshToken` fields in storage or logs.
 
 ## Cross-Cutting Responsive, Keyboard & Reduced Motion Matrix
 
@@ -35,7 +36,7 @@ Verify each page in the flow below across all five breakpoints:
 - [ ] **Zero-flash MPA navigation & reload:** Set Dark Mode, hard-reload (`Ctrl+Shift+R`), and navigate across Catalog -> Product -> Cart -> Profile -> Admin -> Auth. Confirm zero white background flash before external CSS loads and verify `<meta name="theme-color">` matches `--color-chrome-bg` (`#194350`).
 - [ ] **Account skeleton on Deep Petrol header:** Throttle network or reload while `sessionState === 'unknown'` and verify the header account `Skeleton` renders as a muted petrol block rather than a bright light-mode rectangle.
 - [ ] **Cross-tab theme sync:** Open Tab A and Tab B; toggle theme in Tab A -> Tab B switches immediately via the `storage` event without reloading.
-- [ ] **Production CSP check (`npm run preview`):** Verify zero CSP console violations on all 10 production routes (inline `<script>` and inline `<style>` allowed strictly by SHA-256 hash).
+- [ ] **Production CSP check (`npm run preview`):** Verify zero CSP console violations on all 16 production routes (inline `<script>` and inline `<style>` allowed strictly by SHA-256 hash; Stripe origins enabled only on `checkout.html` and customer `order.html`).
 - [ ] **WCAG contrast & readability:** Verify text, muted labels, placeholders, links, primary/secondary/quiet/danger buttons, badges, banners, dialogs, menus, toasts, and table hover rows remain clearly legible and distinct in both Light and Dark themes.
 
 ## Multi-Page Navigation & Performance
@@ -143,15 +144,32 @@ Verify each page in the flow below across all five breakpoints:
    - [ ] Valid address submits `POST /api/orders/preview` with button loading state, displays the submitted delivery address, each item (image or fallback, product name, variant label when present, unit price, quantity, line total), and overall formatted total.
    - [ ] Verify in DevTools Network that `POST /api/cart/validate` is NOT called during preview and cart badge / stock remain unchanged.
    - [ ] Clicking `"Edit address"` returns to the address form with the entered address preserved, invalidates the preview, and requires clicking `"Preview order"` again before placing an order.
-3. **Order Placement & Success**:
-   - [ ] Clicking `"Place order"` shows `"Placing order..."` loading state, prevents duplicate clicks, calls `POST /api/orders` once, and displays `"Order placed"` confirmation with `Order ID`, delivery address, `"PendingPayment"` status, and `"Continue shopping"`.
-   - [ ] Header cart badge updates immediately to `0` (hidden) after successful order placement; confirmation state remains safe against duplicate submission.
-4. **Validation Issues & Failure Handling**:
+3. **Order Placement, Stripe Payment & Polling (`checkout.html` -> `order.html`)**:
+   - [ ] Clicking `"Place order"` shows `"Placing order..."` loading state, prevents duplicate clicks, calls `POST /api/orders` once, clears cart badge (`0`), calls `POST /api/orders/{orderId}/pay`, and renders the Stripe Payment Element.
+   - [ ] Card decline surfaces an inline danger banner and preserves the form for retry without recreating the order; submitting valid test card details redirects to `/order.html?id=<orderId>&confirming=1` with a `"Payment submitted"` toast.
+   - [ ] On `/order.html?id=<orderId>&confirming=1`, polling every 2s updates status to `Confirmed` when Stripe webhook arrives; stopping `stripe listen` triggers `"Still processing"` after 30s with a working `"Refresh status"` button.
+4. **Customer Orders (`orders.html`, `order.html`)**:
+   - [ ] `"My orders"` link in the account menu opens `/orders.html`, renders paged order summaries with status/payment badges, and links each order to `/order.html?id=<orderId>`.
+   - [ ] Cancelled orders display `Cancelled by` (`Customer` / `Admin` / `System`) and `Reason`.
+   - [ ] Opening an unpaid `PendingPayment` order exposes `"Continue payment"` with the Stripe Payment Element and resumes polling once submitted.
+5. **Validation Issues & Failure Handling (`checkout.html`)**:
    - [ ] `Unavailable`: deleting a variant/product before clicking `"Place order"` renders `"Your order needs attention"` banner showing the product (without empty `()` if no variant label) and `"This item is no longer available."` plus `"Return to cart"`.
    - [ ] `OutOfStock`: reducing stock to `0` before `"Place order"` renders `"This item is currently out of stock."`.
    - [ ] `InsufficientStock`: lowering stock below requested quantity renders `"Only {available} available, but you requested {requested}."` with `"Return to cart"`.
    - [ ] `PriceChanged`: changing variant price before `"Place order"` renders `"Price changed from {oldPrice} to {newPrice}."` with `"Return to cart"`.
    - [ ] Network failure / `500` / malformed `issues` payload falls back calmly to a readable error banner without crashing, and preserves the entered address, active preview, and cart contents.
-5. **Responsive & Accessibility (`checkout.html`)**:
-   - [ ] Verify at `320px`, `375px`, `768px`, `1024px`, and `1440px`: zero horizontal overflow, readable summary and item rows, sticky summary column on `>= 768px`, and clean Light/Dark theme contrast.
+6. **Responsive & Accessibility (`checkout.html`, `orders.html`, `order.html`)**:
+   - [ ] Verify at `320px`, `375px`, `768px`, `1024px`, and `1440px`: zero horizontal overflow, responsive tables collapse cleanly to labelled cards `<768px`, sticky summary column on `>= 768px`, and clean Light/Dark theme contrast.
    - [ ] Keyboard-only operation (`Tab`, `Enter` to submit address, focus return to address input on `"Edit address"` and validation failure, visible `:focus-visible` ring).
+
+## 7. Admin Tags, Orders & Analytics Dashboard
+
+1. **Admin Tags (`admin/tags.html`)**:
+   - [ ] List, create (normalized lowercase), inline rename (`Enter`/`Escape`), and delete via `ConfirmDialog`.
+   - [ ] Verify duplicate-name `409` feedback and `409 Tag In Use` conflict banner + toast when deleting a tag attached to products.
+2. **Admin Orders (`admin/orders.html`, `admin/order.html`)**:
+   - [ ] Filter by status, UTC date range (validates `From <= To`), and debounced search; verify table collapses cleanly to stacked cards below `768px`.
+   - [ ] Advance `Confirmed -> In progress` (`"Start progress"`) and `In progress -> Delivered` (`"Mark delivered"`); confirm Advance button is hidden on `PendingPayment`, `Delivered`, and `Cancelled`.
+   - [ ] Cancelling a `Paid` order opens `AdminCancelOrderDialog` showing `"This order was paid. The payment is not refunded automatically."` and enforces a non-empty reason (max `300` chars).
+3. **Admin Dashboard (`admin/dashboard.html`)**:
+   - [ ] Switch date range presets (`Last 7 days`, `Last 30 days`, `All time`) and custom UTC dates; verify total order count, all 5 status bars, category/tag breakdown bars, and the multi-match `>100%` explanation banner.
